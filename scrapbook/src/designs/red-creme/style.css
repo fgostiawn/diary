@@ -195,3 +195,12 @@
 .rc-sticker{position:absolute;z-index:4;pointer-events:none;background:center/contain no-repeat;filter:drop-shadow(0 .5cqw .8cqw rgba(10,20,40,.3))}
 .rc-sticker.flower{aspect-ratio:382/392;background-image:url("asset:flower.webp")}
 .rc-sticker.butterfly{aspect-ratio:560/454;background-image:url("asset:butterfly.webp")}
+
+/* ===== tekstur dari Canva ===== */
+.rc-paper{background:url("asset:paper.jpg") center/cover no-repeat,#eef2f7;color:var(--rc-ink)}
+.rc-cord{background:url("asset:cord-navy.jpg") center/cover no-repeat,#172b4e}
+.rc-cal .grid{background:url("asset:paper.jpg") center/cover no-repeat,#edf1f6}
+.rc-mood .lower{background:url("asset:paper.jpg") center/cover no-repeat,#e4e9f0}
+.rc-eyes .upper{background:url("asset:paper.jpg") center/cover no-repeat,#e9eef4}
+.rc-polka{background:radial-gradient(circle,var(--rc-dot) 0 13%,transparent 15%) 0 0/9.6% 6.79%,radial-gradient(circle,var(--rc-dot) 0 13%,transparent 15%) 4.8% 3.39%/9.6% 6.79%,url("asset:paper.jpg") center/cover no-repeat,#eceff2}
+.rc-wine{background:linear-gradient(rgba(12,24,48,.35),rgba(12,24,48,.35)),url("asset:cord-navy.jpg") center/cover no-repeat,#182d51}
