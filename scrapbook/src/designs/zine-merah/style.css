@@ -188,3 +188,17 @@
 .pg-back{background:linear-gradient(200deg,rgba(255,255,255,.04),rgba(0,0,0,.12) 70%),url("asset:suede.jpg") center/cover no-repeat,#5c1513;color:#f1e4d6}
 .bw-word{position:absolute;font:400 6.4cqw/1 var(--f-hand)}
 .made{position:absolute;right:6cqw;bottom:4.5cqw;font:italic 500 2.2cqw var(--f-display)}
+
+/* ===== tekstur dari Canva ===== */
+.paper{background:url("asset:crinkle.jpg") center/cover no-repeat,#f2efe8}
+.pg-start{background:linear-gradient(rgba(40,22,12,.12),rgba(40,22,12,.12)),url("asset:kraft.jpg") center/cover no-repeat,#4d2f1f}
+.pg-thanks{
+  background:
+    radial-gradient(circle,rgba(205,186,163,.32) 0 19%,transparent 20%) 0 0/26cqw 26cqw,
+    radial-gradient(circle,rgba(205,186,163,.32) 0 19%,transparent 20%) 13cqw 13cqw/26cqw 26cqw,
+    url("asset:kraft.jpg") center/cover no-repeat,#4a2c1d}
+.cord{background:linear-gradient(rgba(30,4,4,.1),rgba(30,4,4,.25)),url("asset:cord.jpg") center/cover no-repeat,#5b1311}
+.pg-letter,.pg-photos{background:url("asset:cream.jpg") center/cover no-repeat,#f8f3e9}
+.first-card{background:url("asset:cream.jpg") center/cover no-repeat,#f7efe2}
+.pg-world,.pg-quiz,.pg-next{background:linear-gradient(rgba(255,253,248,.55),rgba(255,253,248,.55)),url("asset:cream.jpg") center/cover no-repeat,#fffefc}
+.pg-sound{background:linear-gradient(rgba(40,4,4,.12),rgba(40,4,4,.12)),url("asset:suede.jpg") center/cover no-repeat,#6c1915}

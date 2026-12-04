@@ -16,12 +16,23 @@ engine_css = (SRC / "engine.css").read_text().rstrip()
 engine_js = (SRC / "engine.js").read_text().rstrip()
 
 def inline_assets(css, d):
-    """url("asset:nama.jpg") -> data URI, supaya file tetap mandiri (bisa dibagikan sebagai satu file)."""
+    """url("asset:nama.jpg") -> var(--asset-nama); setiap gambar ditanam SEKALI sebagai data URI di :root,
+    supaya file tetap mandiri (bisa dibagikan sebagai satu file) tanpa gambar dobel."""
+    used = {}
+
     def rep(m):
-        f = d / "assets" / m.group(1)
-        mime = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
-        return 'url("data:%s;base64,%s")' % (mime, base64.b64encode(f.read_bytes()).decode())
-    return re.sub(r'url\("asset:([^"]+)"\)', rep, css)
+        name = m.group(1)
+        var = "--asset-" + re.sub(r"[^a-zA-Z0-9]", "-", name)
+        if name not in used:
+            f = d / "assets" / name
+            mime = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+            used[name] = (var, 'url("data:%s;base64,%s")' % (mime, base64.b64encode(f.read_bytes()).decode()))
+        return "var(%s)" % var
+
+    css = re.sub(r'url\("asset:([^"]+)"\)', rep, css)
+    if used:
+        css = ":root{" + ";".join("%s:%s" % v for v in used.values()) + "}\n" + css
+    return css
 
 
 for d in sorted((SRC / "designs").iterdir()):
