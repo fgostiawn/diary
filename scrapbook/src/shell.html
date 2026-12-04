@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{TITLE}}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#101c31">
 <meta name="description" content="{{DESC}}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,11 +20,11 @@
 <body>
 
 <header class="bar">
-  <div class="brand"><a class="back" href="../index.html" data-back aria-label="Kembali ke pilihan desain">&#8592;</a><b>{{TITLE}}</b><span>{{SUB}}</span></div>
+  <div class="brand"><a class="back" href="../index.html" data-back aria-label="Kembali ke pilihan desain"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>{{TITLE}}</b><span>{{SUB}}</span></div>
   <div class="tools">
     <div class="seg" role="group" aria-label="Orientasi kertas">
-      <button class="btn" id="m-land" type="button" aria-pressed="false">Lanskap · 2 hal/lembar</button>
-      <button class="btn" id="m-port" type="button" aria-pressed="false">Potret · 1 hal/lembar</button>
+      <button class="btn" id="m-land" type="button" aria-pressed="false">Lanskap<span class="sm"> · 2 hal/lembar</span></button>
+      <button class="btn" id="m-port" type="button" aria-pressed="false">Potret<span class="sm"> · 1 hal/lembar</span></button>
     </div>
     <button class="btn" id="t-edit" type="button" aria-pressed="false">Mode edit</button>
     <button class="btn edit-only" id="b-many" type="button">Isi banyak foto</button>
@@ -37,6 +38,12 @@
 <main class="book" id="book" lang="id">
 {{PAGES}}
 </main>
+
+<div class="pager" id="pager" role="group" aria-label="Navigasi halaman">
+  <button class="pg-nav" id="pg-prev" type="button" aria-label="Lembar sebelumnya"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="pg-cur" id="pg-cur" type="button" aria-haspopup="dialog" aria-label="Loncat ke halaman"><span id="pg-num">hal. 1</span><span class="pg-of" id="pg-of"></span></button>
+  <button class="pg-nav" id="pg-next" type="button" aria-label="Lembar berikutnya"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
 
 <input type="file" id="file-one" accept="image/*" hidden>
 <input type="file" id="file-cam" accept="image/*" capture="environment" hidden>

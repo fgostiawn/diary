@@ -28,9 +28,14 @@ Scrapbook digital siap cetak A4 yang berjalan langsung di browser, tanpa instala
    - **Blue Bloom**: 14 halaman A4 potret bernuansa biru-putih dengan latar bunga biru (kalender, kolase hati, surat renda, playlist, moodboard).
    - **Zine Merah**: 20 halaman, cocok dicetak A4 lanskap lalu dilipat jadi zine.
 2. **Mode edit**: klik tulisan untuk mengubah. Tulisan di antara bintang, misalnya `*kata*`, dicetak tebal. Ketuk bingkai foto untuk membuka menu: **Pilih dari galeri**, **Ambil dengan kamera**, **Atur posisi foto**, atau **Hapus foto**. **Isi banyak foto** mengisi semua bingkai kosong sekaligus dari galeri HP. Di laptop, foto juga bisa diseret ke bingkai atau ditempel dengan Ctrl/Cmd+V. Foto HEIC dari iPhone dikonversi otomatis (butuh internet).
-3. Di mode edit, tiap halaman punya tombol **+ Halaman** (menambah salinan halaman mana pun setelahnya) dan **Hapus** (klik dua kali). Hasil isian tersimpan otomatis di browser, terpisah untuk tiap desain.
-4. **Cetak / PDF**: pilih **Lanskap** (2 halaman per lembar) atau **Potret** (1 halaman per lembar), kertas A4, margin *None*, dan centang *Background graphics*.
-5. **Bagikan file**: mengunduh satu file HTML berisi semua foto dan tulisan. Penerima cukup membukanya di browser.
+3. **Navigasi:** pil di bawah layar menampilkan halaman yang sedang dibaca. Tombol panah pindah antar lembar, dan mengetuk angkanya membuka daftar untuk loncat ke halaman mana pun. Di laptop, tombol panah kiri/kanan (atau J/K) juga bisa dipakai. Garis tipis di bawah toolbar menunjukkan progres gulir. Desain yang sudah diisi ditandai "Sedang dikerjakan" di menu.
+4. Di mode edit, tiap halaman punya tombol **+ Halaman** (menambah salinan halaman mana pun setelahnya) dan **Hapus** (klik dua kali). Hasil isian tersimpan otomatis di browser, terpisah untuk tiap desain.
+5. **Cetak / PDF**: pilih **Lanskap** (2 halaman per lembar) atau **Potret** (1 halaman per lembar), kertas A4, margin *None*, dan centang *Background graphics*.
+6. **Bagikan file**: mengunduh satu file HTML berisi semua foto dan tulisan. Penerima cukup membukanya di browser.
+
+### Gerak
+
+Gerak sengaja hemat dan punya tujuan: satu momen utama (judul menu ditulis, kartu naik berurutan, lembar "dijatuhkan" ke meja saat desain dibuka), selebihnya umpan balik singkat (tekan, hover, ganti mode kertas, foto "dicetak" saat masuk, halaman muncul/hilang). Semuanya memakai transform/opacity dan mati otomatis bila perangkat memakai *Kurangi gerakan* (`prefers-reduced-motion`). Perpindahan antar halaman memakai View Transitions di browser yang mendukung, dan tetap berfungsi biasa di browser lain.
 
 ### Menambah desain baru
 

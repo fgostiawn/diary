@@ -12,6 +12,16 @@
   const defaultPages = () => TPL_ORDER.map(id => ({ tpl: id, uid: id }));
   let pages = [];
 
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* tampilkan / sembunyikan lapisan (lembar bawah) dengan animasi singkat */
+  const showLayer = el => { el.classList.remove("closing"); el.hidden = false; };
+  const hideLayer = el => {
+    if (el.hidden || el.classList.contains("closing")) return;
+    if (reduced()) { el.hidden = true; return; }
+    el.classList.add("closing");
+    setTimeout(() => { el.hidden = true; el.classList.remove("closing"); }, 150);
+  };
+
   let framed = false;
   try { framed = window.self !== window.top; } catch (e) { framed = true; }
   if (framed) document.body.classList.add("framed");
@@ -79,13 +89,14 @@
 
   /* ---------- render ---------- */
   const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/></svg>';
-  function renderPhoto(ph) {
+  function renderPhoto(ph, fresh) {
     const d = state.photos[ph.dataset.k];
     ph.classList.toggle("has", !!d);
     ph.textContent = "";
     if (d) {
       const img = new Image();
       img.alt = ""; img.draggable = false; img.src = d.src;
+      if (fresh) img.classList.add("fresh");
       img.style.objectPosition = (d.x ?? 50) + "% " + (d.y ?? 50) + "%";
       const rm = document.createElement("button");
       rm.type = "button"; rm.className = "ph-rm edit-only"; rm.setAttribute("aria-label", "Hapus foto"); rm.textContent = "×";
@@ -105,7 +116,7 @@
   book.addEventListener("focusout", e => { const el = e.target.closest && e.target.closest("[rich]"); if (el) setTimeout(() => renderText(el), 0); });
   function renderAll() {
     texts.forEach(renderText);
-    photos.forEach(renderPhoto);
+    photos.forEach(ph => renderPhoto(ph));
     checks.forEach(el => { const on = !!state.checks[el.dataset.k]; el.classList.toggle("on", on); el.setAttribute("aria-pressed", on); });
   }
 
@@ -130,6 +141,7 @@
     });
     book.replaceChildren(frag);
     pageStyle.textContent = "@page{size:A4 " + (m === "land" ? "landscape" : "portrait") + ";margin:0}";
+    $(".seg").dataset.mode = m;
     $("#m-land").setAttribute("aria-pressed", m === "land");
     $("#m-port").setAttribute("aria-pressed", m === "port");
   }
@@ -141,7 +153,7 @@
     document.body.classList.toggle("editing", on);
     $("#t-edit").setAttribute("aria-pressed", on);
     $("#t-edit").textContent = on ? "Selesai edit" : "Mode edit";
-    if (!on) { stopPan(); $("#menu").hidden = true; }
+    if (!on) { stopPan(); hideLayer($("#menu")); }
     texts.forEach(el => {
       if (on) {
         if (plainOnly === null) { el.contentEditable = "plaintext-only"; plainOnly = el.contentEditable === "plaintext-only"; }
@@ -234,7 +246,7 @@
       const ph = targets[i]; if (!ph) break;
       statusEl.textContent = "Memproses foto " + (n + failed + 1) + "/" + Math.min(files.length, targets.length) + "…";
       ph.classList.add("loading");
-      try { state.photos[ph.dataset.k] = { src: await compress(f), x: 50, y: 50 }; renderPhoto(ph); n++; i++; }
+      try { state.photos[ph.dataset.k] = { src: await compress(f), x: 50, y: 50 }; renderPhoto(ph, true); n++; i++; }
       catch (e) { failed++; }
       ph.classList.remove("loading");
     }
@@ -260,15 +272,15 @@
     target = lastPh = ph;
     const has = !!state.photos[ph.dataset.k];
     $$("[data-has]", menu).forEach(b => { b.hidden = !has; });
-    menu.hidden = false;
+    showLayer(menu);
     $(".mbtn", menu).focus();
   }
-  function closeMenu() { menu.hidden = true; if (target) try { target.focus({ preventScroll: true }); } catch (e) {} }
+  function closeMenu() { hideLayer(menu); if (target) try { target.focus({ preventScroll: true }); } catch (e) {} }
   menu.addEventListener("click", e => {
     if (e.target === menu) { closeMenu(); return; }
     const b = e.target.closest("[data-act]"); if (!b) return;
     const act = b.dataset.act, ph = target;
-    menu.hidden = true;
+    hideLayer(menu);
     if (act === "gallery") openInput(fileOne);
     else if (act === "camera") openInput(fileCam);
     else if (act === "pan") startPan(ph);
@@ -370,8 +382,14 @@
   });
 
   /* ---------- toolbar ---------- */
-  $("#m-land").addEventListener("click", () => { state.mode = "land"; layout(); save(); });
-  $("#m-port").addEventListener("click", () => { state.mode = "port"; layout(); save(); });
+  function switchMode(m) {
+    if (state.mode === m) return;
+    const anchor = currentPageIndex();
+    const run = () => { state.mode = m; layout(); jumpToPage(anchor); updatePager(); save(); };
+    if (document.startViewTransition && !reduced()) document.startViewTransition(run); else run();
+  }
+  $("#m-land").addEventListener("click", () => switchMode("land"));
+  $("#m-port").addEventListener("click", () => switchMode("port"));
   $("#t-edit").addEventListener("click", () => { setEdit(!state.edit); save(); });
   $("#b-print").addEventListener("click", () => {
     if (document.activeElement) document.activeElement.blur();
@@ -437,7 +455,7 @@
   }
 
   /* ---------- tambah & hapus halaman ---------- */
-  function rebuild() { buildPages(); renderAll(); layout(); setEdit(!!state.edit); }
+  function rebuild() { buildPages(); renderAll(); layout(); setEdit(!!state.edit); updatePager(); }
   const pgMenu = document.createElement("div");
   pgMenu.className = "menu"; pgMenu.hidden = true;
   pgMenu.innerHTML = '<div class="menu-card pg-menu" role="dialog" aria-modal="true" aria-labelledby="pg-menu-title"><p class="menu-title" id="pg-menu-title">Tambah halaman</p><div class="pg-list"></div><button class="mbtn ghost" type="button" data-cancel>Batal</button></div>';
@@ -452,24 +470,28 @@
   });
   let pgAfter = null;
   pgMenu.addEventListener("click", e => {
-    if (e.target === pgMenu || e.target.closest("[data-cancel]")) { pgMenu.hidden = true; return; }
+    if (e.target === pgMenu || e.target.closest("[data-cancel]")) { hideLayer(pgMenu); return; }
     const b = e.target.closest("[data-tpl]"); if (!b) return;
-    pgMenu.hidden = true;
+    hideLayer(pgMenu);
     const at = state.pages.findIndex(x => x.uid === pgAfter);
     const uid = b.dataset.tpl + "~" + newId();
     state.pages.splice(at < 0 ? state.pages.length : at + 1, 0, { tpl: b.dataset.tpl, uid });
     rebuild(); save();
     const np = pages.find(p => p.dataset.uid === uid);
-    if (np) np.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    if (np) {
+      np.classList.add("page-new");
+      np.addEventListener("animationend", ev => { if (ev.target === np) np.classList.remove("page-new"); });
+      np.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "center" });
+    }
     toast("Halaman ditambahkan.");
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pgMenu.hidden) pgMenu.hidden = true; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pgMenu.hidden) hideLayer(pgMenu); });
   let delArmed = null;
   book.addEventListener("click", e => {
     const b = e.target.closest(".pg-btn"); if (!b) return;
     e.stopPropagation();
     const uid = b.closest(".page").dataset.uid;
-    if (b.dataset.pg === "add") { pgAfter = uid; pgMenu.hidden = false; $(".pg-opt", pgMenu).focus(); return; }
+    if (b.dataset.pg === "add") { pgAfter = uid; showLayer(pgMenu); $(".pg-opt", pgMenu).focus(); return; }
     if (state.pages.length <= 1) { toast("Minimal harus ada satu halaman."); return; }
     if (!delArmed || delArmed.btn !== b) {
       if (delArmed) { clearTimeout(delArmed.t); delArmed.btn.textContent = "Hapus"; delArmed.btn.classList.remove("armed"); }
@@ -478,11 +500,108 @@
       return;
     }
     clearTimeout(delArmed.t); delArmed = null;
-    state.pages = state.pages.filter(x => x.uid !== uid);
-    const pre = uid + "-";
-    ["texts", "photos", "checks"].forEach(k => Object.keys(state[k]).forEach(key => { if (key.startsWith(pre)) delete state[k][key]; }));
-    rebuild(); save(); toast("Halaman dihapus.");
+    const el = b.closest(".page");
+    const doDelete = () => {
+      state.pages = state.pages.filter(x => x.uid !== uid);
+      const pre = uid + "-";
+      ["texts", "photos", "checks"].forEach(k => Object.keys(state[k]).forEach(key => { if (key.startsWith(pre)) delete state[k][key]; }));
+      rebuild(); save(); toast("Halaman dihapus.");
+    };
+    if (reduced()) doDelete(); else { el.classList.add("leaving"); setTimeout(doDelete, 170); }
   }, true);
+
+  /* ---------- navigasi halaman (bawah layar) + progres gulir ---------- */
+  const barEl = $(".bar"), pgPrev = $("#pg-prev"), pgNext = $("#pg-next"), pgCur = $("#pg-cur");
+  let curSheet = 0, ticking = false;
+  const sheetWraps = () => $$(".sheet-wrap", book);
+  const pageNums = wrap => $$(".page", wrap).map(p => pages.indexOf(p) + 1);
+  function updatePager() {
+    ticking = false;
+    const list = sheetWraps();
+    if (!list.length) return;
+    const mid = innerHeight * 0.5;
+    let best = 0, bd = Infinity;
+    list.forEach((w, i) => {
+      const r = w.getBoundingClientRect();
+      const d = r.top <= mid && r.bottom >= mid ? 0 : Math.min(Math.abs(r.top - mid), Math.abs(r.bottom - mid));
+      if (d < bd) { bd = d; best = i; }
+    });
+    curSheet = best;
+    $("#pg-num").textContent = "hal. " + pageNums(list[best]).join(" & ");
+    $("#pg-of").textContent = " / " + pages.length;
+    pgPrev.disabled = best === 0;
+    pgNext.disabled = best === list.length - 1;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    barEl.style.setProperty("--p", max > 0 ? Math.min(1, scrollY / max).toFixed(4) : "0");
+  }
+  function goSheet(i, instant) {
+    const list = sheetWraps();
+    const w = list[Math.max(0, Math.min(list.length - 1, i))];
+    if (!w) return;
+    const y = w.getBoundingClientRect().top + scrollY - (barEl.offsetHeight + 12);
+    scrollTo({ top: Math.max(0, y), behavior: instant || reduced() ? "auto" : "smooth" });
+  }
+  function currentPageIndex() { const w = sheetWraps()[curSheet]; return w ? pages.indexOf($(".page", w)) : 0; }
+  function jumpToPage(idx) {
+    const list = sheetWraps();
+    const i = list.findIndex(w => $$(".page", w).some(p => pages.indexOf(p) === idx));
+    document.documentElement.style.scrollBehavior = "auto";
+    goSheet(i < 0 ? 0 : i, true);
+    requestAnimationFrame(() => { document.documentElement.style.scrollBehavior = ""; });
+  }
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(updatePager); } }, { passive: true });
+  addEventListener("resize", updatePager);
+  pgPrev.addEventListener("click", () => goSheet(curSheet - 1));
+  pgNext.addEventListener("click", () => goSheet(curSheet + 1));
+  document.addEventListener("keydown", e => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest && e.target.closest("[contenteditable],input,textarea,button,a,[role=button]")) return;
+    if (e.key === "ArrowRight" || e.key === "j") { e.preventDefault(); goSheet(curSheet + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "k") { e.preventDefault(); goSheet(curSheet - 1); }
+  });
+
+  /* loncat ke halaman */
+  const jumpMenu = document.createElement("div");
+  jumpMenu.className = "menu"; jumpMenu.hidden = true;
+  jumpMenu.innerHTML = '<div class="menu-card pg-menu" role="dialog" aria-modal="true" aria-labelledby="jump-title"><p class="menu-title" id="jump-title">Loncat ke halaman</p><div class="pg-list"></div><button class="mbtn ghost" type="button" data-cancel>Tutup</button></div>';
+  document.body.append(jumpMenu);
+  pgCur.addEventListener("click", () => {
+    const list = $(".pg-list", jumpMenu);
+    list.replaceChildren(...sheetWraps().map((w, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mbtn pg-opt"; b.dataset.i = i;
+      if (i === curSheet) b.setAttribute("aria-current", "true");
+      const n = document.createElement("span"); n.className = "pg-n"; n.textContent = pageNums(w).join("–");
+      b.append(n, $$(".page", w).map(p => p.dataset.label).join(" · "));
+      return b;
+    }));
+    showLayer(jumpMenu);
+    const cur = $("[aria-current]", jumpMenu) || $(".pg-opt", jumpMenu);
+    if (cur) { cur.focus({ preventScroll: true }); cur.scrollIntoView({ block: "center" }); }
+  });
+  jumpMenu.addEventListener("click", e => {
+    if (e.target === jumpMenu || e.target.closest("[data-cancel]")) { hideLayer(jumpMenu); return; }
+    const b = e.target.closest("[data-i]"); if (!b) return;
+    hideLayer(jumpMenu); goSheet(+b.dataset.i);
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !jumpMenu.hidden) hideLayer(jumpMenu); });
+
+  /* momen utama: lembar yang terlihat saat dibuka "dijatuhkan" ke meja */
+  function dealIn() {
+    document.body.classList.add("ready");
+    if (reduced()) return;
+    let i = 0;
+    $$(".sheet", book).forEach(sh => {
+      const r = sh.getBoundingClientRect();
+      if (i < 3 && r.top < innerHeight && r.bottom > 0) {
+        sh.style.setProperty("--i", i);
+        sh.style.setProperty("--rot", ((i % 2 ? 1 : -1) * (0.8 + i * 0.3)).toFixed(1) + "deg");
+        sh.classList.add("deal");
+        sh.addEventListener("animationend", ev => { if (ev.target === sh) sh.classList.remove("deal"); });
+        i++;
+      }
+    });
+  }
 
   /* ---------- boot ---------- */
   (async () => {
@@ -493,6 +612,7 @@
     if (!Array.isArray(state.pages) || !state.pages.some(x => TPL.has(x.tpl))) state.pages = defaultPages();
     if (!stored && embedded) state.edit = false;
     rebuild();
+    requestAnimationFrame(dealIn);
     statusEl.textContent = stored ? "Tersimpan" : "";
   })();
 })();
