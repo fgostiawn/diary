@@ -383,14 +383,18 @@ body.editing [e]:focus{outline:1.5px solid #4a8be0}
 .rc-polka{background:radial-gradient(circle,var(--rc-dot) 0 13%,transparent 15%) 0 0/9.6% 6.79%,radial-gradient(circle,var(--rc-dot) 0 13%,transparent 15%) 4.8% 3.39%/9.6% 6.79%,var(--asset-paper-jpg) center/cover no-repeat,#eceff2}
 .rc-wine{background:linear-gradient(rgba(12,24,48,.35),rgba(12,24,48,.35)),var(--asset-cord-navy-jpg) center/cover no-repeat,#182d51}
 
-/* batang binder logam + cincin terbuka */
+/* batang binder logam; cincin melingkari batang tepat di tengahnya */
 .rc-rings{position:absolute;left:0;right:0;top:59.5cqw;height:8cqw;z-index:5;
-  background:radial-gradient(circle at 11.3cqw 50%,#ffffff 0 .35cqw,#c9d0da .75cqw,#5c6674 1.45cqw,rgba(40,50,66,.55) 1.6cqw,transparent 1.75cqw),radial-gradient(circle at 50.8cqw 50%,#ffffff 0 .35cqw,#c9d0da .75cqw,#5c6674 1.45cqw,rgba(40,50,66,.55) 1.6cqw,transparent 1.75cqw),radial-gradient(circle at 90.3cqw 50%,#ffffff 0 .35cqw,#c9d0da .75cqw,#5c6674 1.45cqw,rgba(40,50,66,.55) 1.6cqw,transparent 1.75cqw),
+  background:
     linear-gradient(90deg,rgba(255,255,255,0) 12%,rgba(255,255,255,.22) 18%,rgba(255,255,255,0) 26%,rgba(255,255,255,0) 58%,rgba(255,255,255,.2) 66%,rgba(255,255,255,0) 74%),
     linear-gradient(180deg,#4e5764 0%,#aab3bf 5%,#fdfefe 15%,#e0e6ed 26%,#a2acb9 44%,#5f6978 58%,#7d8897 66%,#c9d1db 80%,#eef1f5 90%,#9aa4b1 96%,#566070 100%);
   box-shadow:0 .4cqw 0 rgba(28,38,58,.45),0 1.6cqw 1.8cqw rgba(10,20,40,.4)}
-.rc-ringset{position:absolute;left:0;right:0;top:59.5cqw;height:0;z-index:4;pointer-events:none}
-.rc-ringset i{position:absolute;top:-12.6cqw;width:8cqw;aspect-ratio:60/120;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 120'%3E%3Cpath d='M11 118 V30 a19 19 0 0 1 38 0 V118' fill='none' stroke='%233f4753' stroke-width='12' stroke-linecap='round' transform='translate(0 0)' opacity='1'/%3E%3Cpath d='M11 118 V30 a19 19 0 0 1 38 0 V118' fill='none' stroke='%236e7885' stroke-width='10.6' stroke-linecap='round' transform='translate(0 0)' opacity='1'/%3E%3Cpath d='M11 118 V30 a19 19 0 0 1 38 0 V118' fill='none' stroke='%239aa4b2' stroke-width='8.8' stroke-linecap='round' transform='translate(-0.3 -0.2)' opacity='1'/%3E%3Cpath d='M11 118 V30 a19 19 0 0 1 38 0 V118' fill='none' stroke='%23d3d9e1' stroke-width='6.8' stroke-linecap='round' transform='translate(-0.8 -0.5)' opacity='1'/%3E%3Cpath d='M11 118 V30 a19 19 0 0 1 38 0 V118' fill='none' stroke='%23f7f9fb' stroke-width='4' stroke-linecap='round' transform='translate(-1.4 -0.8)' opacity='1'/%3E%3Cpath d='M11 118 V30 a19 19 0 0 1 38 0 V118' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' transform='translate(-1.9 -1)' opacity='0.95'/%3E%3C/svg%3E") center/100% 100% no-repeat;filter:drop-shadow(.5cqw .5cqw .4cqw rgba(8,16,36,.5))}
+.rc-ringset,.rc-ringfront{position:absolute;left:0;right:0;top:59.5cqw;height:0;pointer-events:none}
+.rc-ringset{z-index:4}
+.rc-ringfront{z-index:6}
+.rc-ringset i,.rc-ringfront i{position:absolute;top:-7.25cqw;width:9cqw;aspect-ratio:60/150;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 150'%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%233f4753' stroke-width='12' stroke-linejoin='round' transform='translate(0 0)' opacity='1'/%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%236e7885' stroke-width='10.6' stroke-linejoin='round' transform='translate(0 0)' opacity='1'/%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%239aa4b2' stroke-width='8.8' stroke-linejoin='round' transform='translate(-0.3 -0.2)' opacity='1'/%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%23d3d9e1' stroke-width='6.8' stroke-linejoin='round' transform='translate(-0.8 -0.5)' opacity='1'/%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%23f7f9fb' stroke-width='4' stroke-linejoin='round' transform='translate(-1.4 -0.8)' opacity='1'/%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linejoin='round' transform='translate(-1.9 -1)' opacity='0.95'/%3E%3C/svg%3E") center/100% 100% no-repeat;filter:drop-shadow(.5cqw .5cqw .4cqw rgba(8,16,36,.5))}
+/* bagian depan cincin: hanya sisi kanan yang melintang di depan batang */
+.rc-ringfront i{clip-path:inset(31.5% -20% 31.5% 52%)}
 </style>
 </head>
 <body>
@@ -578,8 +582,9 @@ blue</span></div>
     <p class="quiet" e>the quiet kind of
 — forever</p>
   </div>
-  <div class="rc-ringset"><i style="left:7.3cqw"></i><i style="left:46.8cqw"></i><i style="left:86.3cqw"></i></div>
+  <div class="rc-ringset"><i style="left:6.8cqw"></i><i style="left:46.3cqw"></i><i style="left:85.8cqw"></i></div>
   <div class="rc-rings"></div>
+  <div class="rc-ringfront"><i style="left:6.8cqw"></i><i style="left:46.3cqw"></i><i style="left:85.8cqw"></i></div>
   <div class="lower"></div>
   <p class="word" style="top:86cqw" e>TIME</p><p class="word" style="top:102.5cqw" e>WELL</p><p class="word" style="top:118.5cqw" e>SPENT</p>
   <div class="rc-wb wine" style="left:26cqw;top:77cqw;width:27cqw;--ar:3/4"><div class="ph"></div></div>
