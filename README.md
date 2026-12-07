@@ -37,6 +37,10 @@ Scrapbook digital siap cetak A4 yang berjalan langsung di browser, tanpa instala
 
 Gerak sengaja punya tujuan dan terasa berpegas (sedikit memantul lalu mengendap, memakai kurva `linear()` CSS dengan cadangan `cubic-bezier` di browser lama). Gulir antar halaman memakai animasi sendiri yang melambat di awal dan akhir, dan berhenti begitu pengguna menyentuh layar atau memutar roda. Gerak punya tujuan: satu momen utama (judul menu ditulis, kartu naik berurutan, lembar "dijatuhkan" ke meja saat desain dibuka), selebihnya umpan balik singkat (tekan, hover, ganti mode kertas, foto "dicetak" saat masuk, halaman muncul/hilang). Semuanya memakai transform/opacity dan mati otomatis bila perangkat memakai *Kurangi gerakan* (`prefers-reduced-motion`). Perpindahan antar halaman memakai View Transitions di browser yang mendukung, dan tetap berfungsi biasa di browser lain.
 
+### Animasi pembuka
+
+Saat menu dibuka pertama kali dalam satu kunjungan, sampul buku suede merah turun ke meja, bingkainya tergambar, judul "Zine Kita" ditulis, lalu sampulnya terbuka dan menyingkap menu (sekitar 3 detik). Ketuk layar, tekan Esc/Enter, atau tombol "Lewati" untuk melewatinya. Animasi ini tidak diputar ulang saat kembali dari halaman desain, dan dilewati otomatis bila perangkat memakai *Kurangi gerakan*. Untuk memutarnya lagi, ketuk judul "Zine Kita" di menu atau buka alamat dengan `?intro`.
+
 ### Menambah desain baru
 
 Setiap desain ada di `scrapbook/src/designs/<id>/` (`meta.json`, `style.css`, `pages.html`). Mesin bersama (foto, edit, cetak, bagikan) ada di `scrapbook/src/engine.css` dan `engine.js`. Gambar di `src/designs/<id>/assets/` bisa dipakai di CSS sebagai `url("asset:nama.jpg")` dan otomatis ditanam sekali ke file (dirujuk lewat variabel CSS, jadi tidak dobel). Jalankan `python3 scrapbook/build.py` untuk merakit `scrapbook/desain/<id>.html`, simpan pratinjau di `scrapbook/preview/<id>.jpg`, lalu tambahkan entri di daftar `DESIGNS` pada `scrapbook/index.html`.
