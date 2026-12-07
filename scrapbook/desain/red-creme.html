@@ -195,6 +195,10 @@ html{scroll-behavior:smooth;scroll-padding-top:84px;scrollbar-color:#46608f #121
 @keyframes fade-in{from{opacity:0}}
 @keyframes fade-out{to{opacity:0}}
 @keyframes pop-in{from{opacity:0;transform:translateY(6px) scale(.96)}}
+@keyframes tool-in{from{opacity:0;max-width:0;padding-inline:0;margin-left:-8px;transform:scale(.92)}to{opacity:1;max-width:200px}}
+@keyframes tool-out{from{opacity:1;max-width:200px}to{opacity:0;max-width:0;padding-inline:0;margin-left:-8px;transform:scale(.92)}}
+@keyframes tick-up{from{opacity:0;transform:translateY(9px)}}
+@keyframes tick-down{from{opacity:0;transform:translateY(-9px)}}
 @keyframes sheet-up{from{opacity:0;transform:translateY(26px)}}
 @keyframes sheet-down{to{opacity:0;transform:translateY(14px)}}
 @keyframes bar-in{from{transform:translateY(-100%)}}
@@ -210,17 +214,19 @@ html{scroll-behavior:smooth;scroll-padding-top:84px;scrollbar-color:#46608f #121
 body.ready .bar{animation:bar-in .45s var(--ease) both}
 .back svg{display:block;transition:transform .25s var(--ease)}
 .back:hover svg{transform:translateX(-2px)}
-.btn{transition:background-color .15s,color .15s,border-color .15s,transform .12s var(--ease)}
+.btn{transition:background-color .2s var(--ease),color .25s var(--ease),border-color .2s,transform .12s var(--ease)}
 .btn:active{transform:scale(.97)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:relative;isolation:isolate}
-.seg::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:0;width:50%;background:var(--butter);border-radius:999px;transition:transform .3s var(--ease)}
+.seg::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:0;width:50%;background:var(--butter);border-radius:999px;transition:transform .45s var(--ease)}
 .seg[data-mode="port"]::before{transform:translateX(100%)}
 .seg .btn[aria-pressed="true"],.seg .btn[aria-pressed="true"]:hover{background:transparent;color:#1a2a45}
 .seg .btn:hover{background:transparent}
 .seg .btn[aria-pressed="false"]:hover{color:var(--butter)}
 #t-edit::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:rgba(251,243,181,.55);transition:background-color .2s,box-shadow .2s}
 #t-edit[aria-pressed="true"]::before{background:#1a2a45;box-shadow:0 0 0 3px rgba(26,42,69,.2)}
-body.editing .tools .edit-only{animation:pop-in .28s var(--ease) both}
+body.editing .tools .edit-only{overflow:hidden;white-space:nowrap;animation:tool-in .4s var(--ease) both}
+body.edit-out:not(.editing) .tools .edit-only{display:block!important;overflow:hidden;white-space:nowrap;animation:tool-out .22s ease-in both}
+#t-edit{min-width:124px;text-align:center}
 body.editing .pg-tools{animation:fade-in .25s both}
 body.editing .ph{transition:box-shadow .15s}
 
@@ -242,6 +248,9 @@ body.ready .pager{animation:pager-in .5s .35s var(--ease) both}
 .pg-cur{min-width:128px;padding:10px 12px;border:0;border-radius:999px;background:transparent;color:var(--cream);font:600 12.5px/1 var(--f-sans);font-variant-numeric:tabular-nums;text-align:center;cursor:pointer;transition:background-color .15s}
 .pg-cur:hover{background:rgba(251,243,181,.1)}
 .pg-of{color:rgba(244,236,221,.55);font-weight:500}
+#pg-num{display:inline-block}
+#pg-num.tick-up{animation:tick-up .3s var(--ease) both}
+#pg-num.tick-down{animation:tick-down .3s var(--ease) both}
 .pg-nav:focus-visible,.pg-cur:focus-visible,.pg-btn:focus-visible{outline:2px solid var(--butter);outline-offset:2px}
 .pg-opt[aria-current="true"]{border-color:#7c1d1a;background:#f6efe3}
 
@@ -906,6 +915,11 @@ a thing *I'm grateful for*</p>
   /* ---------- edit mode ---------- */
   let plainOnly = null;
   function setEdit(on) {
+    const was = document.body.classList.contains("editing");
+    if (was && !on && !reduced()) {
+      document.body.classList.add("edit-out");
+      setTimeout(() => document.body.classList.remove("edit-out"), 240);
+    }
     state.edit = on;
     document.body.classList.toggle("editing", on);
     $("#t-edit").setAttribute("aria-pressed", on);
@@ -1269,7 +1283,7 @@ a thing *I'm grateful for*</p>
 
   /* ---------- navigasi halaman (bawah layar) + progres gulir ---------- */
   const barEl = $(".bar"), pgPrev = $("#pg-prev"), pgNext = $("#pg-next"), pgCur = $("#pg-cur");
-  let curSheet = 0, ticking = false;
+  let curSheet = 0, lastSheet = null, ticking = false;
   const sheetWraps = () => $$(".sheet-wrap", book);
   const pageNums = wrap => $$(".page", wrap).map(p => pages.indexOf(p) + 1);
   function updatePager() {
@@ -1284,7 +1298,15 @@ a thing *I'm grateful for*</p>
       if (d < bd) { bd = d; best = i; }
     });
     curSheet = best;
-    $("#pg-num").textContent = "hal. " + pageNums(list[best]).join(" & ");
+    const numEl = $("#pg-num"), label = "hal. " + pageNums(list[best]).join(" & ");
+    if (numEl.textContent !== label) {
+      numEl.textContent = label;
+      if (lastSheet !== null && !reduced()) {
+        numEl.classList.remove("tick-up", "tick-down"); void numEl.offsetWidth;
+        numEl.classList.add(best >= lastSheet ? "tick-up" : "tick-down");
+      }
+    }
+    lastSheet = best;
     $("#pg-of").textContent = " / " + pages.length;
     pgPrev.disabled = best === 0;
     pgNext.disabled = best === list.length - 1;

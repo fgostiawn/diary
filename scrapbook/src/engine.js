@@ -149,6 +149,11 @@
   /* ---------- edit mode ---------- */
   let plainOnly = null;
   function setEdit(on) {
+    const was = document.body.classList.contains("editing");
+    if (was && !on && !reduced()) {
+      document.body.classList.add("edit-out");
+      setTimeout(() => document.body.classList.remove("edit-out"), 240);
+    }
     state.edit = on;
     document.body.classList.toggle("editing", on);
     $("#t-edit").setAttribute("aria-pressed", on);
@@ -512,7 +517,7 @@
 
   /* ---------- navigasi halaman (bawah layar) + progres gulir ---------- */
   const barEl = $(".bar"), pgPrev = $("#pg-prev"), pgNext = $("#pg-next"), pgCur = $("#pg-cur");
-  let curSheet = 0, ticking = false;
+  let curSheet = 0, lastSheet = null, ticking = false;
   const sheetWraps = () => $$(".sheet-wrap", book);
   const pageNums = wrap => $$(".page", wrap).map(p => pages.indexOf(p) + 1);
   function updatePager() {
@@ -527,7 +532,15 @@
       if (d < bd) { bd = d; best = i; }
     });
     curSheet = best;
-    $("#pg-num").textContent = "hal. " + pageNums(list[best]).join(" & ");
+    const numEl = $("#pg-num"), label = "hal. " + pageNums(list[best]).join(" & ");
+    if (numEl.textContent !== label) {
+      numEl.textContent = label;
+      if (lastSheet !== null && !reduced()) {
+        numEl.classList.remove("tick-up", "tick-down"); void numEl.offsetWidth;
+        numEl.classList.add(best >= lastSheet ? "tick-up" : "tick-down");
+      }
+    }
+    lastSheet = best;
     $("#pg-of").textContent = " / " + pages.length;
     pgPrev.disabled = best === 0;
     pgNext.disabled = best === list.length - 1;
