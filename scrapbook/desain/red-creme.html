@@ -185,7 +185,7 @@ body.editing [e]:focus{outline:1.5px solid #4a8be0}
    "dijatuhkan" ke meja), semua lewat transform/opacity, dan selalu ada
    jalur prefers-reduced-motion.
    ====================================================================== */
-html{scroll-behavior:smooth;scroll-padding-top:84px;scrollbar-color:#46608f #121f36}
+html{scroll-behavior:smooth;scroll-padding-top:84px;scrollbar-color:#46608f #121f36;overflow-x:hidden;overflow-x:clip}
 ::selection{background:var(--butter);color:#1a2a45}
 @view-transition{navigation:auto}
 ::view-transition-old(root){animation:vt-out .16s ease-in both}
@@ -257,8 +257,9 @@ body.ready .pager{animation:pager-in .5s .35s var(--ease) both}
 @media (max-width:1100px){.seg .btn .sm{display:none}}
 @media (max-width:700px){
   html{scroll-padding-top:116px}
-  .bar{flex-direction:column;align-items:stretch;gap:8px;padding-block:8px}
-  .tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-snap-type:x proximity}
+  /* grid + minmax(0,1fr): lebar kolom = lebar layar di semua browser (Safari iOS menghitung baris flex dari lebar isinya) */
+  .bar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-block:8px}
+  .tools{min-width:0;max-width:none;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-snap-type:x proximity}
   .tools::-webkit-scrollbar{display:none}
   .tools>*{flex:none;scroll-snap-align:start}
   .seg .btn .sm{display:none}
