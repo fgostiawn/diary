@@ -35,7 +35,7 @@ Scrapbook digital siap cetak A4 yang berjalan langsung di browser, tanpa instala
 
 ### Gerak
 
-Gerak sengaja hemat dan punya tujuan: satu momen utama (judul menu ditulis, kartu naik berurutan, lembar "dijatuhkan" ke meja saat desain dibuka), selebihnya umpan balik singkat (tekan, hover, ganti mode kertas, foto "dicetak" saat masuk, halaman muncul/hilang). Semuanya memakai transform/opacity dan mati otomatis bila perangkat memakai *Kurangi gerakan* (`prefers-reduced-motion`). Perpindahan antar halaman memakai View Transitions di browser yang mendukung, dan tetap berfungsi biasa di browser lain.
+Gerak sengaja punya tujuan dan terasa berpegas (sedikit memantul lalu mengendap, memakai kurva `linear()` CSS dengan cadangan `cubic-bezier` di browser lama). Gulir antar halaman memakai animasi sendiri yang melambat di awal dan akhir, dan berhenti begitu pengguna menyentuh layar atau memutar roda. Gerak punya tujuan: satu momen utama (judul menu ditulis, kartu naik berurutan, lembar "dijatuhkan" ke meja saat desain dibuka), selebihnya umpan balik singkat (tekan, hover, ganti mode kertas, foto "dicetak" saat masuk, halaman muncul/hilang). Semuanya memakai transform/opacity dan mati otomatis bila perangkat memakai *Kurangi gerakan* (`prefers-reduced-motion`). Perpindahan antar halaman memakai View Transitions di browser yang mendukung, dan tetap berfungsi biasa di browser lain.
 
 ### Menambah desain baru
 
