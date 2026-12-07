@@ -486,7 +486,9 @@
     if (np) {
       np.classList.add("page-new");
       np.addEventListener("animationend", ev => { if (ev.target === np) np.classList.remove("page-new"); });
-      np.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "center" });
+      const r = np.getBoundingClientRect(), bh = barEl.offsetHeight;
+      const y = r.height > innerHeight * 0.8 ? r.top + scrollY - bh - 12 : r.top + scrollY - (innerHeight / 2 - r.height / 2);
+      smoothScrollTo(y);
     }
     toast("Halaman ditambahkan.");
   });
@@ -547,20 +549,40 @@
     const max = document.documentElement.scrollHeight - innerHeight;
     barEl.style.setProperty("--p", max > 0 ? Math.min(1, scrollY / max).toFixed(4) : "0");
   }
+  /* gulir halus: durasi menyesuaikan jarak, mulai dan berhenti perlahan; berhenti jika pengguna menyentuh layar/roda */
+  let scrollRaf = 0, stopScroll = null;
+  function smoothScrollTo(target) {
+    cancelAnimationFrame(scrollRaf);
+    if (stopScroll) stopScroll();
+    const max = document.documentElement.scrollHeight - innerHeight;
+    target = Math.max(0, Math.min(max, target));
+    const start = scrollY, dist = target - start;
+    if (reduced() || Math.abs(dist) < 2) { scrollTo(0, target); return; }
+    const dur = Math.min(1200, Math.max(480, 320 + Math.sqrt(Math.abs(dist)) * 19));
+    const t0 = performance.now();
+    const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const evs = ["wheel", "touchstart", "pointerdown"];
+    stopScroll = () => { cancelAnimationFrame(scrollRaf); evs.forEach(ev => removeEventListener(ev, stopScroll)); stopScroll = null; };
+    evs.forEach(ev => addEventListener(ev, stopScroll, { passive: true }));
+    const step = now => {
+      const p = Math.min(1, (now - t0) / dur);
+      scrollTo(0, start + dist * ease(p));
+      if (p < 1) scrollRaf = requestAnimationFrame(step); else if (stopScroll) stopScroll();
+    };
+    scrollRaf = requestAnimationFrame(step);
+  }
   function goSheet(i, instant) {
     const list = sheetWraps();
     const w = list[Math.max(0, Math.min(list.length - 1, i))];
     if (!w) return;
-    const y = w.getBoundingClientRect().top + scrollY - (barEl.offsetHeight + 12);
-    scrollTo({ top: Math.max(0, y), behavior: instant || reduced() ? "auto" : "smooth" });
+    const y = Math.max(0, w.getBoundingClientRect().top + scrollY - (barEl.offsetHeight + 12));
+    if (instant) { cancelAnimationFrame(scrollRaf); if (stopScroll) stopScroll(); scrollTo(0, y); } else smoothScrollTo(y);
   }
   function currentPageIndex() { const w = sheetWraps()[curSheet]; return w ? pages.indexOf($(".page", w)) : 0; }
   function jumpToPage(idx) {
     const list = sheetWraps();
     const i = list.findIndex(w => $$(".page", w).some(p => pages.indexOf(p) === idx));
-    document.documentElement.style.scrollBehavior = "auto";
     goSheet(i < 0 ? 0 : i, true);
-    requestAnimationFrame(() => { document.documentElement.style.scrollBehavior = ""; });
   }
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(updatePager); } }, { passive: true });
   addEventListener("resize", updatePager);
