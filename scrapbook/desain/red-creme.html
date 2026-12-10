@@ -282,10 +282,22 @@ body.ready .pager{animation:pager-in .85s .4s var(--spring) both}
 }
 /* Safari/iPhone: margin cetak dibuat sendiri dan @page diabaikan, jadi lembar A4 penuh terpotong ke halaman berikutnya.
    Mode aman: lembar diperkecil (zoom) dan ditengahkan supaya satu lembar = satu halaman. */
+/* "zoom" membuat satuan cqw menyusut dua kali di WebKit, jadi lembar diperkecil dengan transform di dalam pembungkus
+   yang ukurannya sudah disesuaikan (agar tata letak halaman tetap tahu ukuran akhirnya). */
 @media print{
-  html.safe-print .sheet{zoom:var(--print-zoom,.8);margin-inline:auto}
+  html.safe-print .sheet-wrap{width:calc(var(--sw) * var(--print-zoom,.8));height:calc(var(--sh) * var(--print-zoom,.8));margin:0 auto;overflow:hidden;break-after:page;page-break-after:always}
+  html.safe-print .sheet-wrap:last-child{break-after:auto;page-break-after:auto}
+  html.safe-print .sheet-wrap.port{--sw:210mm;--sh:296.6mm}
+  html.safe-print .sheet-wrap.land{--sw:297mm;--sh:209.6mm}
+  html.safe-print .sheet{transform:scale(var(--print-zoom,.8));transform-origin:0 0;break-after:auto;page-break-after:auto}
   .sheet{break-inside:avoid;page-break-inside:avoid}
 }
+.menu-card [data-st]{display:flex;flex-direction:column;gap:8px}
+.menu-card [data-st][hidden]{display:none}
+.mbtn.pri{background:#fbf3b5;border-color:#fbf3b5;color:#1a2a45}
+.mbtn.pri:hover{background:#fff7c8}
+.xbar{height:8px;border-radius:99px;background:#e9dfcf;overflow:hidden;margin:4px 4px 10px}
+.xbar i{display:block;height:100%;width:100%;background:#7c1d1a;border-radius:99px;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s var(--ease)}
 .pz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 4px}
 .pz button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px;border:1px solid #e4d9c9;border-radius:12px;background:#fff;color:#2b1f19;font:600 15px/1 var(--f-sans);cursor:pointer;transition:background-color .2s,border-color .2s,transform .4s var(--spring)}
 .pz button small{font:500 11px/1.2 var(--f-sans);color:#7a6658}
@@ -623,7 +635,8 @@ body.ready .pager{animation:pager-in .85s .4s var(--spring) both}
     <button class="btn" id="t-edit" type="button" aria-pressed="false">Mode edit</button>
     <button class="btn edit-only" id="b-many" type="button">Isi banyak foto</button>
     <button class="btn" id="b-share" type="button" data-top-only>Bagikan file</button>
-    <button class="btn primary" id="b-print" type="button" data-top-only>Cetak / PDF</button>
+    <button class="btn primary" id="b-pdf" type="button" data-top-only>Unduh PDF</button>
+    <button class="btn" id="b-print" type="button" data-top-only>Cetak</button>
     <button class="btn warn edit-only" id="b-reset" type="button">Reset</button>
     <span class="status" id="status" aria-live="polite"></span>
   </div>
@@ -995,10 +1008,31 @@ a thing *I'm grateful for*</p>
     <button class="mbtn ghost" type="button" data-act="cancel">Batal</button>
   </div>
 </div>
+<div class="menu" id="export-menu" hidden>
+  <div class="menu-card" role="dialog" aria-modal="true" aria-labelledby="export-title">
+    <p class="menu-title" id="export-title">Unduh template</p>
+    <div data-st="choose">
+      <p class="pnote" id="exp-info"></p>
+      <button class="mbtn pri" type="button" data-make="pdf">Buat PDF (A4)</button>
+      <button class="mbtn" type="button" data-make="img">Buat gambar JPG per halaman</button>
+      <button class="mbtn ghost" type="button" data-cancel>Batal</button>
+    </div>
+    <div data-st="busy" hidden>
+      <p class="pnote" id="exp-msg">Menyiapkan…</p>
+      <div class="xbar" aria-hidden="true"><i id="exp-bar"></i></div>
+      <button class="mbtn ghost" type="button" data-cancel>Batalkan</button>
+    </div>
+    <div data-st="done" hidden>
+      <p class="pnote" id="exp-done"></p>
+      <button class="mbtn pri" type="button" data-save id="exp-save">Simpan</button>
+      <button class="mbtn ghost" type="button" data-cancel>Tutup</button>
+    </div>
+  </div>
+</div>
 <div class="menu" id="print-menu" hidden>
   <div class="menu-card" role="dialog" aria-modal="true" aria-labelledby="print-title">
     <p class="menu-title" id="print-title">Cetak / PDF</p>
-    <p class="pnote">Safari dan iPhone menambahkan margin sendiri, jadi lembar perlu sedikit diperkecil agar tidak terpotong. Pilih ukurannya:</p>
+    <p class="pnote">Disarankan memakai <b>Unduh PDF</b>: hasilnya sama persis dengan tampilan di layar. Cetak langsung dari Safari bisa mengubah tampilan, dan lembar perlu diperkecil agar tidak terpotong. Pilih ukurannya:</p>
     <div class="pz" id="pz" role="group" aria-label="Ukuran lembar">
       <button type="button" data-z="0.70" aria-pressed="false">70%<small>paling aman</small></button>
       <button type="button" data-z="0.80" aria-pressed="true">80%<small>disarankan</small></button>
@@ -1145,7 +1179,7 @@ a thing *I'm grateful for*</p>
     else pages.forEach(p => groups.push([p]));
     const frag = document.createDocumentFragment();
     groups.forEach(g => {
-      const wrap = document.createElement("div"); wrap.className = "sheet-wrap";
+      const wrap = document.createElement("div"); wrap.className = "sheet-wrap " + m;
       const lab = document.createElement("div"); lab.className = "sheet-label";
       const nums = g.map(p => pages.indexOf(p) + 1);
       const n = document.createElement("span"); n.className = "lab-n"; n.textContent = "hal. " + nums.join(" & ");
@@ -1478,6 +1512,203 @@ a thing *I'm grateful for*</p>
     download(blob, name);
     toast("File " + name + " terunduh.");
   });
+
+  /* ---------- unduh PDF / gambar ----------
+     Setiap halaman "difoto" dengan mesin render browser sendiri (SVG foreignObject -> canvas), jadi hasilnya sama dengan
+     tampilan layar dan tidak bergantung pada mesin cetak Safari/iPhone yang mengubah tampilan. Huruf dan gambar ditanam
+     (data URI) karena gambar SVG tidak boleh memuat sumber luar. */
+  const expMenu = $("#export-menu");
+  const expEl = k => $('[data-st="' + k + '"]', expMenu);
+  const setStage = k => ["choose", "busy", "done"].forEach(n => { expEl(n).hidden = n !== k; });
+  const enc = new TextEncoder();
+  const A4W = 794, A4H = 1123;            // A4 pada 96 dpi
+  const EXP_SCALE = 2;                    // ~192 dpi
+  let expCancel = false, expBusy = false, expOut = null, fontCssPromise = null;
+
+  const blobToDataUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+
+  /* huruf Google Fonts yang dipakai halaman, ditanam sebagai data URI (hanya subset latin) */
+  function embeddedFontCss() {
+    if (fontCssPromise) return fontCssPromise;
+    fontCssPromise = (async () => {
+      let out = "";
+      for (const l of $$('link[rel="stylesheet"]').filter(l => /fonts\.googleapis\.com/.test(l.href))) {
+        let css; try { css = await (await fetch(l.href)).text(); } catch (e) { continue; }
+        const blocks = [...css.matchAll(/\/\*\s*([\w-]+)\s*\*\/\s*(@font-face\s*\{[^}]*\})/g)].filter(m => m[1] === "latin" || m[1] === "latin-ext");
+        const done = await Promise.all(blocks.map(async m => {
+          const u = m[2].match(/url\((https:[^)]+)\)/);
+          if (!u) return "";
+          try { const data = await blobToDataUrl(await (await fetch(u[1])).blob()); return m[2].replace(u[1], () => data); } catch (e) { return ""; }
+        }));
+        out += done.join("\n");
+      }
+      return out;
+    })();
+    return fontCssPromise;
+  }
+
+  const pageCss = () => $$("style").filter(s => s.id !== "page-size").map(s => s.textContent).join("\n");
+
+  function cleanClone(pg, w, h) {
+    const c = pg.cloneNode(true);
+    $$(".pg-tools,.ph-rm,.ph-empty", c).forEach(n => n.remove());
+    ["fresh", "page-new", "leaving", "loading", "drop", "grabbing", "panning"].forEach(k => { c.classList.remove(k); $$("." + k, c).forEach(n => n.classList.remove(k)); });
+    $$("[contenteditable],[tabindex]", c).forEach(n => { n.removeAttribute("contenteditable"); n.removeAttribute("tabindex"); });
+    c.style.width = w + "px"; c.style.height = h + "px"; c.style.flex = "none";
+    return c;
+  }
+
+  function sheetSvg(pgs, pw, ph, sheetW, css) {
+    const ser = new XMLSerializer();
+    const inner = pgs.map(p => ser.serializeToString(cleanClone(p, pw, ph))).join("");
+    const W = sheetW, H = ph;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.round(W * EXP_SCALE) + '" height="' + Math.round(H * EXP_SCALE) + '" viewBox="0 0 ' + W + " " + H + '">' +
+      '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '"><div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + "px;height:" + H + 'px;display:flex;overflow:hidden;background:#fff">' +
+      "<style><![CDATA[" + css + "\n*,*::before,*::after{animation:none!important;transition:none!important}]]></style>" + inner + "</div></foreignObject></svg>";
+  }
+
+  async function rasterize(svg, w, h) {
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("render")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h);
+    cx.drawImage(img, 0, 0, w, h);
+    if (webkitPrint) { await new Promise(r => setTimeout(r, 160)); cx.drawImage(img, 0, 0, w, h); }  // WebKit: gambar di dalam SVG kadang baru siap pada gambar kedua
+    return cv;
+  }
+
+  const canvasJpeg = cv => new Promise((res, rej) => cv.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : rej(new Error("jpeg")), "image/jpeg", 0.92));
+
+  function buildPdf(items, ptW, ptH) {
+    const chunks = []; let pos = 0; const offs = [];
+    const push = d => { const u = typeof d === "string" ? enc.encode(d) : d; chunks.push(u); pos += u.length; };
+    const obj = (n, body) => { offs[n] = pos; push(n + " 0 obj\n" + body + "\nendobj\n"); };
+    push("%PDF-1.4\n%âãÏÓ\n");
+    const N = items.length;
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, "<< /Type /Pages /Count " + N + " /Kids [" + items.map((_, i) => (3 + 3 * i) + " 0 R").join(" ") + "] >>");
+    items.forEach((it, i) => {
+      const p = 3 + 3 * i, c = p + 1, im = p + 2;
+      obj(p, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + ptW + " " + ptH + "] /Resources << /XObject << /Im0 " + im + " 0 R >> >> /Contents " + c + " 0 R >>");
+      const cs = "q " + ptW + " 0 0 " + ptH + " 0 0 cm /Im0 Do Q";
+      obj(c, "<< /Length " + cs.length + " >>\nstream\n" + cs + "\nendstream");
+      offs[im] = pos;
+      push(im + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + it.w + " /Height " + it.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + it.bytes.length + " >>\nstream\n");
+      push(it.bytes); push("\nendstream\nendobj\n");
+    });
+    const total = 3 + 3 * N, xref = pos;
+    let x = "xref\n0 " + total + "\n0000000000 65535 f \n";
+    for (let n = 1; n < total; n++) x += String(offs[n]).padStart(10, "0") + " 00000 n \n";
+    push(x + "trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+    return new Blob(chunks, { type: "application/pdf" });
+  }
+
+  const crcTable = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = crcTable[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function buildZip(files) {
+    const parts = [], central = []; let off = 0;
+    const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    files.forEach(f => {
+      const nm = enc.encode(f.name), crc = crc32(f.bytes), sz = f.bytes.length;
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(10, time, true); lh.setUint16(12, date, true);
+      lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nm.length, true);
+      parts.push(new Uint8Array(lh.buffer), nm, f.bytes);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(12, time, true); ch.setUint16(14, date, true);
+      ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+      central.push(new Uint8Array(ch.buffer), nm);
+      off += 30 + nm.length + sz;
+    });
+    const csize = central.reduce((a, b) => a + b.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, csize, true); end.setUint32(16, off, true);
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
+  }
+
+  function sheetGroups() {
+    const land = state.mode === "land", g = [];
+    if (land) for (let i = 0; i < pages.length; i += 2) g.push(pages.slice(i, i + 2)); else pages.forEach(p => g.push([p]));
+    return g;
+  }
+  function expInfo() {
+    const land = state.mode === "land";
+    $("#exp-info").textContent = "Halaman dipotret persis seperti tampilan di layar, jadi isinya sama dengan template. Susunan saat ini: " +
+      (land ? "Lanskap, 2 halaman per lembar (" : "Potret, 1 halaman per lembar (") + sheetGroups().length + " lembar A4). Ganti Lanskap/Potret di toolbar bila perlu.";
+  }
+  const expProgress = (i, n, msg) => { $("#exp-msg").textContent = msg; $("#exp-bar").style.transform = "scaleX(" + Math.min(1, i / n).toFixed(3) + ")"; };
+
+  async function runExport(kind) {
+    expCancel = false; expBusy = true; expOut = null;
+    setStage("busy");
+    try {
+      expProgress(0, 1, "Menyiapkan huruf dan gambar…");
+      const fonts = await embeddedFontCss();
+      const css = fonts + "\n" + pageCss();
+      // gambar latar sudah dimuat di dokumen utama supaya siap saat SVG dirender
+      const warm = [...css.matchAll(/url\("(data:image\/(?:jpeg|webp|png)[^"]+)"\)/g)].map(m => { const im = new Image(); im.src = m[1]; return im.decode().catch(() => {}); });
+      await Promise.all(warm);
+      const land = state.mode === "land";
+      const pw = land ? A4H / 2 : A4W, ph = land ? A4W : A4H, sheetW = land ? A4H : A4W;
+      const cw = Math.round(sheetW * EXP_SCALE), ch = Math.round(ph * EXP_SCALE);
+      const groups = sheetGroups(), shots = [];
+      for (let i = 0; i < groups.length; i++) {
+        if (expCancel) throw new Error("cancel");
+        expProgress(i, groups.length, "Memotret lembar " + (i + 1) + " dari " + groups.length + "…");
+        await new Promise(r => setTimeout(r, 30));
+        const cv = await rasterize(sheetSvg(groups[i], pw, ph, sheetW, css), cw, ch);
+        shots.push({ bytes: await canvasJpeg(cv), w: cw, h: ch });
+        cv.width = cv.height = 0;
+      }
+      expProgress(groups.length, groups.length, "Merakit file…");
+      await new Promise(r => setTimeout(r, 30));
+      const base = DESIGN + (land ? "-lanskap" : "-potret");
+      if (kind === "pdf") {
+        const blob = buildPdf(shots, land ? 841.89 : 595.28, land ? 595.28 : 841.89);
+        expOut = { kind, blob, name: base + ".pdf", mb: blob.size / 1048576, n: shots.length };
+      } else {
+        const files = shots.map((s, i) => ({ name: base + "-" + String(i + 1).padStart(2, "0") + ".jpg", bytes: s.bytes }));
+        const total = files.reduce((a, f) => a + f.bytes.length, 0);
+        expOut = { kind, files, name: base + ".zip", mb: total / 1048576, n: files.length };
+      }
+      const coarse = matchMedia("(pointer:coarse)").matches && !!navigator.canShare;
+      $("#exp-done").textContent = expOut.n + (kind === "pdf" ? " halaman" : " gambar") + " siap (" + expOut.mb.toFixed(1) + " MB). " +
+        (coarse ? "Ketuk tombol di bawah, lalu pilih Simpan ke Berkas" + (kind === "img" ? " atau Simpan Gambar." : ".") : "Ketuk tombol di bawah untuk mengunduh.");
+      $("#exp-save").textContent = kind === "pdf" ? "Simpan / bagikan PDF" : (coarse ? "Simpan gambar" : "Unduh semua gambar (ZIP)");
+      setStage("done");
+    } catch (e) {
+      if (e && e.message === "cancel") { setStage("choose"); }
+      else {
+        console.error(e);
+        $("#exp-done").textContent = "Maaf, browser ini gagal membuat file. Coba tutup tab lain lalu ulangi, atau pakai tombol Cetak.";
+        $("#exp-save").hidden = true; setStage("done");
+      }
+    } finally { expBusy = false; }
+  }
+
+  async function deliverExport() {
+    if (!expOut) return;
+    const coarse = matchMedia("(pointer:coarse)").matches && !!navigator.canShare;
+    try {
+      if (expOut.kind === "pdf") {
+        const f = new File([expOut.blob], expOut.name, { type: "application/pdf" });
+        if (coarse && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: document.title }); return; }
+        download(expOut.blob, expOut.name);
+      } else {
+        const fs = expOut.files.map(x => new File([x.bytes], x.name, { type: "image/jpeg" }));
+        if (coarse && navigator.canShare({ files: fs })) { await navigator.share({ files: fs, title: document.title }); return; }
+        download(buildZip(expOut.files), expOut.name);
+      }
+    } catch (e) { if (e && e.name === "AbortError") return; download(expOut.kind === "pdf" ? expOut.blob : buildZip(expOut.files), expOut.name); }
+  }
+
+  $("#b-pdf").addEventListener("click", () => { expOut = null; $("#exp-save").hidden = false; expInfo(); setStage("choose"); showLayer(expMenu); $("[data-make]", expMenu).focus({ preventScroll: true }); });
+  expMenu.addEventListener("click", e => {
+    if (e.target === expMenu || e.target.closest("[data-cancel]")) { if (expBusy) { expCancel = true; return; } hideLayer(expMenu); return; }
+    const mk = e.target.closest("[data-make]"); if (mk && !expBusy) { runExport(mk.dataset.make); return; }
+    if (e.target.closest("[data-save]")) deliverExport();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !expMenu.hidden) { if (expBusy) expCancel = true; else hideLayer(expMenu); } });
 
   /* ---------- decorations ---------- */
   function decorate() {
