@@ -31,6 +31,8 @@ Scrapbook digital siap cetak A4 yang berjalan langsung di browser, tanpa instala
 3. **Navigasi:** pil di bawah layar menampilkan halaman yang sedang dibaca. Tombol panah pindah antar lembar, dan mengetuk angkanya membuka daftar untuk loncat ke halaman mana pun. Di laptop, tombol panah kiri/kanan (atau J/K) juga bisa dipakai. Garis tipis di bawah toolbar menunjukkan progres gulir. Desain yang sudah diisi ditandai "Sedang dikerjakan" di menu.
 4. Di mode edit, tiap halaman punya tombol **+ Halaman** (menambah salinan halaman mana pun setelahnya) dan **Hapus** (klik dua kali). Hasil isian tersimpan otomatis di browser, terpisah untuk tiap desain.
 5. **Cetak / PDF**: pilih **Lanskap** (2 halaman per lembar) atau **Potret** (1 halaman per lembar), kertas A4, margin *None*, dan centang *Background graphics*.
+   - Di **Safari/iPhone/iPad**, tombol ini membuka pilihan ukuran lembar (70% / 80% / 85%). Safari menambah margin cetak sendiri dan mengabaikan `@page`, sehingga lembar A4 penuh terpotong menjadi dua halaman (PDF 24 halaman jadi 48). Mode aman memperkecil lembar dengan `zoom` agar satu lembar tepat satu halaman. Default 80% (muat di A4 dan Letter, potret dan lanskap). Pilihanmu diingat.
+   - Di Chrome/Edge/Firefox desktop dan Chrome Android, lembar dicetak penuh A4 tanpa margin.
 6. **Bagikan file**: mengunduh satu file HTML berisi semua foto dan tulisan. Penerima cukup membukanya di browser.
 
 ### Gerak

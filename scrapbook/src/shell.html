@@ -58,6 +58,20 @@
     <button class="mbtn ghost" type="button" data-act="cancel">Batal</button>
   </div>
 </div>
+<div class="menu" id="print-menu" hidden>
+  <div class="menu-card" role="dialog" aria-modal="true" aria-labelledby="print-title">
+    <p class="menu-title" id="print-title">Cetak / PDF</p>
+    <p class="pnote">Safari dan iPhone menambahkan margin sendiri, jadi lembar perlu sedikit diperkecil agar tidak terpotong. Pilih ukurannya:</p>
+    <div class="pz" id="pz" role="group" aria-label="Ukuran lembar">
+      <button type="button" data-z="0.70" aria-pressed="false">70%<small>paling aman</small></button>
+      <button type="button" data-z="0.80" aria-pressed="true">80%<small>disarankan</small></button>
+      <button type="button" data-z="0.85" aria-pressed="false">85%<small>khusus A4</small></button>
+    </div>
+    <p class="pnote">Di jendela cetak pilih kertas <b>A4</b>. Untuk menyimpan PDF, cubit pratinjau halaman lalu ketuk Bagikan dan Simpan ke Berkas.</p>
+    <button class="mbtn" type="button" data-print style="background:#fbf3b5;border-color:#fbf3b5">Lanjut cetak</button>
+    <button class="mbtn ghost" type="button" data-cancel>Batal</button>
+  </div>
+</div>
 <button class="btn primary pan-done" id="pan-done" type="button" hidden>Selesai atur posisi</button>
 <div class="toast" id="toast" role="status"></div>
 
