@@ -396,10 +396,34 @@
   $("#m-land").addEventListener("click", () => switchMode("land"));
   $("#m-port").addEventListener("click", () => switchMode("port"));
   $("#t-edit").addEventListener("click", () => { setEdit(!state.edit); save(); });
+  /* Safari (macOS/iOS) dan semua browser di iPhone/iPad memakai mesin WebKit yang menambah margin cetak sendiri */
+  const ua = navigator.userAgent;
+  const webkitPrint = /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+    || (/Safari\//.test(ua) && !/Chrome|Chromium|Edg|OPR|Android|Firefox/.test(ua));
+  const pz = $("#pz"), printMenu = $("#print-menu");
+  let zoomPick = "0.80";
+  try { const z = localStorage.getItem("zk-print-zoom"); if (z && pz.querySelector('[data-z="' + z + '"]')) zoomPick = z; } catch (e) {}
+  function applyZoom() {
+    document.documentElement.style.setProperty("--print-zoom", zoomPick);
+    $$("button", pz).forEach(b => b.setAttribute("aria-pressed", b.dataset.z === zoomPick));
+  }
+  applyZoom();
+  if (webkitPrint) document.documentElement.classList.add("safe-print");
+  const doPrint = () => setTimeout(() => window.print(), 80);
   $("#b-print").addEventListener("click", () => {
     if (document.activeElement) document.activeElement.blur();
-    setTimeout(() => window.print(), 50);
+    if (webkitPrint) { showLayer(printMenu); $("[data-print]", printMenu).focus({ preventScroll: true }); } else doPrint();
   });
+  pz.addEventListener("click", e => {
+    const b = e.target.closest("[data-z]"); if (!b) return;
+    zoomPick = b.dataset.z; try { localStorage.setItem("zk-print-zoom", zoomPick); } catch (er) {}
+    applyZoom();
+  });
+  printMenu.addEventListener("click", e => {
+    if (e.target === printMenu || e.target.closest("[data-cancel]")) { hideLayer(printMenu); return; }
+    if (e.target.closest("[data-print]")) { hideLayer(printMenu); setTimeout(() => window.print(), 260); }
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !printMenu.hidden) hideLayer(printMenu); });
   const resetBtn = $("#b-reset");
   let resetArmed = null;
   resetBtn.addEventListener("click", () => {

@@ -280,6 +280,19 @@ body.ready .pager{animation:pager-in .85s .4s var(--spring) both}
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 }
+/* Safari/iPhone: margin cetak dibuat sendiri dan @page diabaikan, jadi lembar A4 penuh terpotong ke halaman berikutnya.
+   Mode aman: lembar diperkecil (zoom) dan ditengahkan supaya satu lembar = satu halaman. */
+@media print{
+  html.safe-print .sheet{zoom:var(--print-zoom,.8);margin-inline:auto}
+  .sheet{break-inside:avoid;page-break-inside:avoid}
+}
+.pz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 4px}
+.pz button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px;border:1px solid #e4d9c9;border-radius:12px;background:#fff;color:#2b1f19;font:600 15px/1 var(--f-sans);cursor:pointer;transition:background-color .2s,border-color .2s,transform .4s var(--spring)}
+.pz button small{font:500 11px/1.2 var(--f-sans);color:#7a6658}
+.pz button[aria-pressed="true"]{border-color:#7c1d1a;background:#f6efe3;box-shadow:inset 0 0 0 1px #7c1d1a}
+.pz button:active{transform:scale(.97)}
+.pz button:focus-visible{outline:2px solid #7c1d1a;outline-offset:2px}
+.pnote{margin:0;padding:0 4px 6px;font:400 13px/1.5 var(--f-sans);color:#5b4a3f;text-align:center}
 @media print{
   .pager{display:none!important}
   .book{opacity:1!important}
@@ -793,6 +806,20 @@ Aku nggak tahu bab berikutnya bakal seperti apa. Tapi aku mau kita menulisnya pe
     <button class="mbtn ghost" type="button" data-act="cancel">Batal</button>
   </div>
 </div>
+<div class="menu" id="print-menu" hidden>
+  <div class="menu-card" role="dialog" aria-modal="true" aria-labelledby="print-title">
+    <p class="menu-title" id="print-title">Cetak / PDF</p>
+    <p class="pnote">Safari dan iPhone menambahkan margin sendiri, jadi lembar perlu sedikit diperkecil agar tidak terpotong. Pilih ukurannya:</p>
+    <div class="pz" id="pz" role="group" aria-label="Ukuran lembar">
+      <button type="button" data-z="0.70" aria-pressed="false">70%<small>paling aman</small></button>
+      <button type="button" data-z="0.80" aria-pressed="true">80%<small>disarankan</small></button>
+      <button type="button" data-z="0.85" aria-pressed="false">85%<small>khusus A4</small></button>
+    </div>
+    <p class="pnote">Di jendela cetak pilih kertas <b>A4</b>. Untuk menyimpan PDF, cubit pratinjau halaman lalu ketuk Bagikan dan Simpan ke Berkas.</p>
+    <button class="mbtn" type="button" data-print style="background:#fbf3b5;border-color:#fbf3b5">Lanjut cetak</button>
+    <button class="mbtn ghost" type="button" data-cancel>Batal</button>
+  </div>
+</div>
 <button class="btn primary pan-done" id="pan-done" type="button" hidden>Selesai atur posisi</button>
 <div class="toast" id="toast" role="status"></div>
 
@@ -1196,10 +1223,34 @@ Aku nggak tahu bab berikutnya bakal seperti apa. Tapi aku mau kita menulisnya pe
   $("#m-land").addEventListener("click", () => switchMode("land"));
   $("#m-port").addEventListener("click", () => switchMode("port"));
   $("#t-edit").addEventListener("click", () => { setEdit(!state.edit); save(); });
+  /* Safari (macOS/iOS) dan semua browser di iPhone/iPad memakai mesin WebKit yang menambah margin cetak sendiri */
+  const ua = navigator.userAgent;
+  const webkitPrint = /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+    || (/Safari\//.test(ua) && !/Chrome|Chromium|Edg|OPR|Android|Firefox/.test(ua));
+  const pz = $("#pz"), printMenu = $("#print-menu");
+  let zoomPick = "0.80";
+  try { const z = localStorage.getItem("zk-print-zoom"); if (z && pz.querySelector('[data-z="' + z + '"]')) zoomPick = z; } catch (e) {}
+  function applyZoom() {
+    document.documentElement.style.setProperty("--print-zoom", zoomPick);
+    $$("button", pz).forEach(b => b.setAttribute("aria-pressed", b.dataset.z === zoomPick));
+  }
+  applyZoom();
+  if (webkitPrint) document.documentElement.classList.add("safe-print");
+  const doPrint = () => setTimeout(() => window.print(), 80);
   $("#b-print").addEventListener("click", () => {
     if (document.activeElement) document.activeElement.blur();
-    setTimeout(() => window.print(), 50);
+    if (webkitPrint) { showLayer(printMenu); $("[data-print]", printMenu).focus({ preventScroll: true }); } else doPrint();
   });
+  pz.addEventListener("click", e => {
+    const b = e.target.closest("[data-z]"); if (!b) return;
+    zoomPick = b.dataset.z; try { localStorage.setItem("zk-print-zoom", zoomPick); } catch (er) {}
+    applyZoom();
+  });
+  printMenu.addEventListener("click", e => {
+    if (e.target === printMenu || e.target.closest("[data-cancel]")) { hideLayer(printMenu); return; }
+    if (e.target.closest("[data-print]")) { hideLayer(printMenu); setTimeout(() => window.print(), 260); }
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !printMenu.hidden) hideLayer(printMenu); });
   const resetBtn = $("#b-reset");
   let resetArmed = null;
   resetBtn.addEventListener("click", () => {
