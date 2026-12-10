@@ -25,7 +25,7 @@ View your app in AI Studio: https://ai.studio/apps/67190f27-898e-4e3e-bcc3-18a1a
 Scrapbook digital siap cetak A4 yang berjalan langsung di browser, tanpa instalasi.
 
 1. Buka `scrapbook/index.html` lalu pilih desain. Kategori bisa disaring di bagian atas.
-   - **Blue Bloom**: 14 halaman A4 potret bernuansa biru-putih dengan latar bunga biru (kalender, kolase hati, surat renda, playlist, moodboard).
+   - **Blue Bloom**: 24 halaman A4 potret bernuansa biru-putih dengan latar bunga biru (kalender, Our Story, kolase hati, surat renda, Little Moments, Mini Quiz, Bucket List, tanya jawab, Photobooth, 10 Silent Thanks, tempat yang pernah dikunjungi, Our Next Chapter, playlist, moodboard).
    - **Zine Merah**: 20 halaman, cocok dicetak A4 lanskap lalu dilipat jadi zine.
 2. **Mode edit**: klik tulisan untuk mengubah. Tulisan di antara bintang, misalnya `*kata*`, dicetak tebal. Ketuk bingkai foto untuk membuka menu: **Pilih dari galeri**, **Ambil dengan kamera**, **Atur posisi foto**, atau **Hapus foto**. **Isi banyak foto** mengisi semua bingkai kosong sekaligus dari galeri HP. Di laptop, foto juga bisa diseret ke bingkai atau ditempel dengan Ctrl/Cmd+V. Foto HEIC dari iPhone dikonversi otomatis (butuh internet).
 3. **Navigasi:** pil di bawah layar menampilkan halaman yang sedang dibaca. Tombol panah pindah antar lembar, dan mengetuk angkanya membuka daftar untuk loncat ke halaman mana pun. Di laptop, tombol panah kiri/kanan (atau J/K) juga bisa dipakai. Garis tipis di bawah toolbar menunjukkan progres gulir. Desain yang sudah diisi ditandai "Sedang dikerjakan" di menu.
@@ -40,6 +40,10 @@ Gerak sengaja punya tujuan dan terasa berpegas (sedikit memantul lalu mengendap,
 ### Animasi pembuka
 
 Saat menu dibuka pertama kali dalam satu kunjungan, sampul buku suede merah turun ke meja, bingkainya tergambar, judul "Zine Kita" ditulis, lalu sampulnya terbuka dan menyingkap menu (sekitar 3 detik). Ketuk layar, tekan Esc/Enter, atau tombol "Lewati" untuk melewatinya. Animasi ini tidak diputar ulang saat kembali dari halaman desain, dan dilewati otomatis bila perangkat memakai *Kurangi gerakan*. Untuk memutarnya lagi, ketuk judul "Zine Kita" di menu atau buka alamat dengan `?intro`.
+
+### Menambah halaman ke desain yang sudah ada
+
+Tambahkan `<section class="page ..." data-id="..." data-label="..." data-new>` di `pages.html`. Atribut `data-new` membuat halaman itu otomatis disisipkan (sekali) ke pekerjaan yang sudah tersimpan di perangkat pengguna, tepat setelah halaman pendahulunya, tanpa menghapus isian mereka. Jangan pakai `data-new` untuk halaman yang sudah ada sejak awal.
 
 ### Menambah desain baru
 

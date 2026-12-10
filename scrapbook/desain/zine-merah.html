@@ -1445,6 +1445,21 @@ Aku nggak tahu bab berikutnya bakal seperti apa. Tapi aku mau kita menulisnya pe
     state = Object.assign(state, embedded || {}, stored || {});
     state.texts = state.texts || {}; state.photos = state.photos || {}; state.checks = state.checks || {};
     if (!Array.isArray(state.pages) || !state.pages.some(x => TPL.has(x.tpl))) state.pages = defaultPages();
+    /* templat baru (data-new) disisipkan ke susunan yang sudah tersimpan, setelah templat pendahulunya */
+    state.known = Array.isArray(state.known) ? state.known : [];
+    let grew = false;
+    TPL_ORDER.forEach((id, idx) => {
+      if (!TPL.get(id).hasAttribute("data-new") || state.known.includes(id)) return;
+      state.known.push(id); grew = true;
+      if (state.pages.some(x => x.tpl === id)) return;
+      let at = 0;
+      for (let k = idx - 1; k >= 0; k--) {
+        const pos = state.pages.findIndex(x => x.uid === TPL_ORDER[k]);
+        if (pos >= 0) { at = pos + 1; break; }
+      }
+      state.pages.splice(at, 0, { tpl: id, uid: id });
+    });
+    if (grew) save();
     if (!stored && embedded) state.edit = false;
     rebuild();
     requestAnimationFrame(dealIn);

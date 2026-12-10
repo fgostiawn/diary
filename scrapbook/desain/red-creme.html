@@ -6,7 +6,7 @@
 <title>Blue Bloom</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#101c31">
-<meta name="description" content="Scrapbook anniversary 14 halaman bernuansa biru dan putih dengan latar bunga biru, siap cetak A4.">
+<meta name="description" content="Scrapbook anniversary 24 halaman bernuansa biru dan putih dengan latar bunga biru, siap cetak A4.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@400;500;600;700&family=Pinyon+Script&family=Jost:wght@300;400;500;600;700&family=Anton&family=Gochi+Hand&family=Archivo+Black&family=Oswald:wght@400;500&display=swap">
@@ -504,12 +504,104 @@ body.ready .pager{animation:pager-in .85s .4s var(--spring) both}
 .rc-ringset i,.rc-ringfront i{position:absolute;top:-7.25cqw;width:9cqw;aspect-ratio:60/150;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 150'%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%233f4753' stroke-width='12' stroke-linejoin='round' transform='translate(0 0)' opacity='1'/%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%236e7885' stroke-width='10.6' stroke-linejoin='round' transform='translate(0 0)' opacity='1'/%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%239aa4b2' stroke-width='8.8' stroke-linejoin='round' transform='translate(-0.3 -0.2)' opacity='1'/%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%23d3d9e1' stroke-width='6.8' stroke-linejoin='round' transform='translate(-0.8 -0.5)' opacity='1'/%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%23f7f9fb' stroke-width='4' stroke-linejoin='round' transform='translate(-1.4 -0.8)' opacity='1'/%3E%3Cpath d='M11 30 a19 19 0 0 1 38 0 V120 a19 19 0 0 1 -38 0 Z' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linejoin='round' transform='translate(-1.9 -1)' opacity='0.95'/%3E%3C/svg%3E") center/100% 100% no-repeat;filter:drop-shadow(.5cqw .5cqw .4cqw rgba(8,16,36,.5))}
 /* bagian depan cincin: hanya sisi kanan yang melintang di depan batang */
 .rc-ringfront i{clip-path:inset(31.5% -20% 31.5% 52%)}
+
+/* ===== halaman tambahan (Blue Bloom 24 halaman) ===== */
+.nb-story .t,.nb-polas .t,.nb-quiz .t,.nb-booth .t,.nb-next .t{position:absolute;left:0;right:0;text-align:center;font:400 11.5cqw/1 var(--f-script);color:#152849}
+.nb-story .t{top:9cqw}
+.nb-story .line{position:absolute;left:16cqw;top:34cqw;bottom:12cqw;width:.55cqw;background:linear-gradient(#8fb0e0,#4f7896)}
+.nb-story .m{position:absolute;left:0;right:0;height:24cqw}
+.nb-story .m::before{content:"";position:absolute;left:14.2cqw;top:.9cqw;width:4cqw;height:4cqw;border-radius:50%;background:#c8a96b;box-shadow:0 0 0 .9cqw #eef2f7,0 .3cqw .8cqw rgba(10,20,40,.3)}
+.nb-story .d{position:absolute;left:23cqw;top:.9cqw;font:600 2.1cqw/1 "Jost",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#4f7896}
+.nb-story h3{position:absolute;left:23cqw;top:5cqw;width:36cqw;font:italic 500 4.4cqw/1.1 var(--f-display);color:#152849}
+.nb-story p{position:absolute;left:23cqw;top:11.4cqw;width:34cqw;font:300 2.3cqw/1.5 "Jost",sans-serif;color:#1f3558}
+.nb-story .ph{position:absolute;right:8cqw;top:0;width:23cqw;aspect-ratio:1;border:.55cqw solid #152849;box-shadow:0 .5cqw 1.2cqw rgba(10,20,40,.25)}
+
+.nb-polas .t{top:7cqw;font-size:10.5cqw}
+.nb-pol{position:absolute;width:38cqw;padding:1.6cqw 1.6cqw 0;background:#fdfeff;box-shadow:0 .7cqw 1.8cqw rgba(10,20,40,.32);z-index:2}
+.nb-pol .ph{aspect-ratio:1.3}
+.nb-pol .cap{margin:0;padding:1.3cqw 0 1.6cqw;text-align:center;font:3.6cqw/1.1 "Gochi Hand",cursive;color:#152849;min-height:6.4cqw}
+.nb-pol .tp{position:absolute;left:50%;top:-1.6cqw;width:11cqw;height:3.2cqw;transform:translateX(-50%) rotate(-3deg);background:rgba(200,169,107,.72);box-shadow:0 1px 2px rgba(0,0,0,.15);z-index:3}
+.nb-polas .foot,.nb-booth .foot{position:absolute;left:0;right:0;font:italic 500 3.4cqw/1.3 var(--f-display);text-align:center;color:#2b4a73}
+.nb-polas .foot{top:132cqw}
+.nb-polas .nb-pol,.nb-bucket .nb-pol{width:34cqw}
+
+.nb-full{background:#0d1a33;color:#f7f9fc}
+.nb-full::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52cqw;background:linear-gradient(transparent,rgba(6,13,30,.82));pointer-events:none;z-index:1}
+.nb-full .ph.full:not(.has){background:linear-gradient(160deg,#243b66,#0f1d3a)}
+.nb-full .cap{position:absolute;left:0;right:0;bottom:19cqw;z-index:2;text-align:center;font:400 10.5cqw/1.1 var(--f-script);text-shadow:0 .3cqw 1.2cqw rgba(0,0,0,.6)}
+.nb-full .sub{position:absolute;left:0;right:0;bottom:11cqw;z-index:2;text-align:center;font:400 2.5cqw/1 "Jost",sans-serif;letter-spacing:.3em;text-shadow:0 .2cqw .8cqw rgba(0,0,0,.7)}
+
+.nb-quiz .frame{position:absolute;inset:5cqw;border:.6cqw solid #4f7896;border-radius:3cqw;pointer-events:none;box-shadow:inset 0 0 0 1.2cqw #eef2f7,inset 0 0 0 1.6cqw rgba(79,120,150,.45)}
+.nb-quiz .t{top:12cqw}
+.nb-quiz .tab{position:absolute;left:12cqw;right:12cqw;top:31cqw}
+.nb-quiz .qrow{display:grid;grid-template-columns:1fr 13cqw 13cqw;align-items:center;padding:2.55cqw 0;border-top:.3cqw solid rgba(21,40,73,.3);font:400 2.7cqw/1.3 "Jost",sans-serif;color:#152849}
+.nb-quiz .qrow.head{border-top:0;padding:0 0 1.4cqw;font:600 2.3cqw/1 "Jost",sans-serif;text-align:center;letter-spacing:.08em;text-transform:uppercase;color:#4f7896}
+.nb-quiz .qt{padding-right:2cqw}
+.nb-dot{justify-self:center;display:block;width:4cqw;height:4cqw;border-radius:50%;border:.35cqw solid #152849;padding:0;background:transparent;transition:background-color .25s,box-shadow .25s}
+.nb-dot.on{background:#152849;box-shadow:inset 0 0 0 .7cqw #eef2f7}
+
+.nb-bucket{color:#eaf0f8}
+.nb-bucket .t{position:absolute;left:0;right:0;top:8cqw;margin:0;text-align:center}
+.nb-bucket .t .a{display:block;font:italic 500 4.6cqw/1 var(--f-display)}
+.nb-bucket .t .script{display:block;font-size:12cqw;line-height:1.05}
+.nb-bucket .list{position:absolute;left:13cqw;right:10cqw;top:35cqw;display:flex;flex-direction:column;gap:3.4cqw}
+.nb-bucket .bi{display:flex;align-items:center;gap:3cqw;font:300 3.3cqw/1.25 "Jost",sans-serif}
+.nb-box{flex:none;position:relative;width:4cqw;height:4cqw;border:.4cqw solid #eaf0f8;border-radius:.6cqw;padding:0;background:transparent;transition:background-color .25s}
+.nb-box::after{content:"";position:absolute;left:30%;top:2%;width:28%;height:60%;border:solid #c8a96b;border-width:0 .6cqw .6cqw 0;transform:rotate(45deg) scale(0);transition:transform .35s var(--spring)}
+.nb-box.on{background:rgba(200,169,107,.18)}
+.nb-box.on::after{transform:rotate(45deg) scale(1)}
+.nb-box.on + span{opacity:.6;text-decoration:line-through;text-decoration-color:rgba(200,169,107,.7)}
+
+.nb-chat{color:#eef3fa}
+.nb-chat .t{position:absolute;left:8cqw;right:8cqw;top:9cqw;margin:0}
+.nb-chat .t .a{display:block;font:italic 500 6cqw/1.05 var(--f-display)}
+.nb-chat .t .script{display:block;margin-left:6cqw;font-size:10.5cqw;line-height:1.1}
+.nb-chat .bubbles{position:absolute;left:7cqw;right:7cqw;top:36cqw;display:flex;flex-direction:column;gap:4cqw}
+.nb-chat .bub{position:relative;border-radius:3cqw;padding:2.4cqw 3.2cqw;font:500 2.35cqw/1.45 "Jost",sans-serif;box-shadow:0 .5cqw 1.2cqw rgba(0,0,0,.3)}
+.nb-chat .bub::after{content:"";position:absolute;bottom:-1.6cqw;width:3cqw;height:2cqw;background:inherit}
+.nb-chat .bq{align-self:flex-start;max-width:66%;background:#f6f9fd;color:#152849}
+.nb-chat .bq::after{left:2.4cqw;clip-path:polygon(0 0,100% 0,0 100%)}
+.nb-chat .ba{align-self:flex-end;max-width:76%;background:#4f7fb5;color:#f4f8fd}
+.nb-chat .ba::after{right:2.4cqw;clip-path:polygon(0 0,100% 0,100% 100%)}
+
+.nb-booth .t{top:8cqw}
+.nb-booth .strip{position:absolute;top:24cqw;width:27cqw;padding:1.6cqw;background:#152849;display:flex;flex-direction:column;gap:1.4cqw;box-shadow:0 .8cqw 2cqw rgba(10,20,40,.4)}
+.nb-booth .strip .ph{aspect-ratio:1;border:.3cqw solid rgba(244,247,251,.85)}
+.nb-booth .foot{top:127cqw}
+
+.nb-thanks{color:#eaf0f8}
+.nb-thanks .col{position:absolute;left:0;top:0;bottom:0;width:25cqw;display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:9cqw 0;background:repeating-linear-gradient(90deg,rgba(143,176,224,.32) 0 1.6cqw,rgba(244,247,251,.55) 1.6cqw 2.2cqw);box-shadow:.5cqw 0 1.4cqw rgba(0,0,0,.35)}
+.nb-thanks .col .ph{width:17cqw;aspect-ratio:1;border:.6cqw solid #f4f7fb;box-shadow:0 .5cqw 1cqw rgba(0,0,0,.35)}
+.nb-thanks .t{position:absolute;left:31cqw;top:10cqw;right:5cqw;margin:0;display:flex;align-items:baseline;gap:2cqw}
+.nb-thanks .t .a{font:500 13cqw/1 var(--f-display)}
+.nb-thanks .t .script{font-size:9.5cqw;line-height:1}
+.nb-thanks .ls{position:absolute;left:31cqw;right:6cqw;top:34cqw;margin:0;padding:0;list-style:none;counter-reset:n;font:300 2.9cqw/1.4 "Jost",sans-serif}
+.nb-thanks .ls li{counter-increment:n;display:flex;gap:2cqw;padding:2.4cqw 0;border-bottom:.3cqw dashed rgba(143,176,224,.55)}
+.nb-thanks .ls li::before{content:counter(n,decimal-leading-zero);flex:none;width:5.8cqw;font:600 2.9cqw/1.4 "Jost",sans-serif;color:#c8a96b}
+
+.nb-places .t{position:absolute;left:0;right:0;top:6cqw;margin:0;text-align:center;color:#152849}
+.nb-places .t .a{display:block;margin-bottom:2.4cqw;font:italic 500 4.6cqw/1 var(--f-display)}
+.nb-places .t .script{display:block;font-size:11.5cqw;line-height:1.05}
+.nb-places .route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nb-places .stop{position:absolute;width:30.5cqw;z-index:2;display:flex;flex-direction:column;align-items:center;gap:1.8cqw}
+.nb-places .stop .ph{width:26cqw;aspect-ratio:1;border-radius:50%;border:.7cqw solid #152849;box-shadow:0 0 0 1.2cqw #eef2f7,0 .8cqw 1.8cqw rgba(10,20,40,.3)}
+.nb-places .tag{font:400 3.2cqw/1 "Oswald","Jost",sans-serif;letter-spacing:.04em;color:#f4f7fb;background:#152849;padding:.9cqw 1.8cqw 1cqw;white-space:nowrap}
+
+.nb-next .film{position:absolute;left:-2cqw;right:-2cqw;top:7cqw;height:25cqw;padding:4.2cqw 3cqw;display:grid;grid-template-columns:repeat(4,1fr);gap:1.4cqw;background:#152849;transform:rotate(-1.5deg);box-shadow:0 .6cqw 1.4cqw rgba(10,20,40,.35)}
+.nb-next .film::before,.nb-next .film::after{content:"";position:absolute;left:0;right:0;height:1.7cqw;background:linear-gradient(90deg,#e9eff7 0 55%,transparent 55%) 0 0/3cqw 100%}
+.nb-next .film::before{top:1.2cqw}
+.nb-next .film::after{bottom:1.2cqw}
+.nb-next .film .ph{height:100%}
+.nb-next .t{top:40cqw;font-size:11cqw}
+.nb-next .tx{position:absolute;left:9cqw;right:9cqw;top:58cqw;display:flex;flex-direction:column;gap:4.2cqw}
+.nb-next .tx p{font:300 3cqw/1.65 "Jost",sans-serif;text-align:justify;hyphens:auto;color:#1b2f50}
+.nb-next .sign{position:absolute;right:9cqw;bottom:9cqw;font:4.4cqw/1.1 "Gochi Hand",cursive;color:#2b4a73}
 </style>
 </head>
 <body>
 
 <header class="bar">
-  <div class="brand"><a class="back" href="../index.html" data-back aria-label="Kembali ke pilihan desain"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>Blue Bloom</b><span>anniversary · 14 halaman A4</span></div>
+  <div class="brand"><a class="back" href="../index.html" data-back aria-label="Kembali ke pilihan desain"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><b>Blue Bloom</b><span>anniversary · 24 halaman A4</span></div>
   <div class="tools">
     <div class="seg" role="group" aria-label="Orientasi kertas">
       <button class="btn" id="m-land" type="button" aria-pressed="false">Lanskap<span class="sm"> · 2 hal/lembar</span></button>
@@ -597,6 +689,16 @@ If I could go back to that first moment, *I'd say yes to all of it again*: the n
 </section>
 
 <!-- 6 -->
+<section class="page rc-paper nb-story" data-id="rc-story" data-label="perjalanan kita" data-new>
+  <h2 class="t" e>Our Story</h2>
+  <i class="line"></i>
+  <div class="m" style="top:31cqw"><span class="d" e>the beginning</span><h3 e>The first hello</h3><p e>A tiny message that turned into hours of talking. We never planned any of it.</p><div class="ph"></div></div>
+  <div class="m" style="top:57cqw"><span class="d" e>first date</span><h3 e>Coffee that ran late</h3><p e>We said "just one drink" and left when the lights went off.</p><div class="ph"></div></div>
+  <div class="m" style="top:83cqw"><span class="d" e>the moment</span><h3 e>When I knew</h3><p e>Somewhere between the silly jokes and the quiet, it just felt like home.</p><div class="ph"></div></div>
+  <div class="m" style="top:109cqw"><span class="d" e>today</span><h3 e>Still choosing you</h3><p e>One year in, and I'd say yes again to every single page.</p><div class="ph"></div></div>
+</section>
+
+<!-- 7 -->
 <section class="page rc-cord" data-id="rc-lace" data-label="surat renda">
   <div class="rc-clip"><i></i></div>
   <div class="rc-lace"><div class="in">
@@ -611,7 +713,7 @@ To *who we were*, *who we are*, and *everything still waiting* for us.</p>
   </div></div>
 </section>
 
-<!-- 7 -->
+<!-- 8 -->
 <section class="page rc-stripes" data-id="rc-stripes" data-label="garis">
   <div class="oval" style="top:13cqw"><div class="ph"></div></div>
   <div class="oval" style="top:76cqw"><div class="ph"></div></div>
@@ -621,14 +723,36 @@ To *who we were*, *who we are*, and *everything still waiting* for us.</p>
   <i class="rc-star" style="left:75cqw;top:116cqw;transform:rotate(-8deg)"></i>
 </section>
 
-<!-- 8 -->
+<!-- 9 -->
+<section class="page rc-paper nb-polas" data-id="rc-polas" data-label="momen kecil" data-new>
+  <h2 class="t" e>Little Moments</h2>
+  <div class="nb-pol" style="left:9cqw;top:21cqw;transform:rotate(-4deg)"><i class="tp"></i><div class="ph"></div><p class="cap" e>lazy sunday</p></div>
+  <div class="nb-pol" style="left:57cqw;top:19cqw;transform:rotate(3.5deg)"><i class="tp"></i><div class="ph"></div><p class="cap" e>us, mid-laugh</p></div>
+  <div class="nb-pol" style="left:10cqw;top:58cqw;transform:rotate(2.5deg)"><i class="tp"></i><div class="ph"></div><p class="cap" e>wrong turn</p></div>
+  <div class="nb-pol" style="left:56cqw;top:56cqw;transform:rotate(-3deg)"><i class="tp"></i><div class="ph"></div><p class="cap" e>golden hour</p></div>
+  <div class="nb-pol" style="left:9cqw;top:95cqw;transform:rotate(-2.5deg)"><i class="tp"></i><div class="ph"></div><p class="cap" e>snack run</p></div>
+  <div class="nb-pol" style="left:57cqw;top:93cqw;transform:rotate(4deg)"><i class="tp"></i><div class="ph"></div><p class="cap" e>you + me</p></div>
+  <p class="foot" e>the small things were the big things</p>
+</section>
+
+<!-- 10 -->
 <section class="page rc-polka" data-id="rc-polka" data-label="dunia kecil">
   <p class="band" style="top:30.5cqw"><span e rich>it was never just dates and photos, it was us *building a little world*.</span></p>
   <div class="ph"></div>
   <p class="band" style="top:101cqw"><span e rich>and somewhere in all of it, you turned from *someone I love* into *the place I call home*.</span></p>
 </section>
 
-<!-- 9 -->
+<!-- 11 -->
+<section class="page nb-full" data-id="rc-full" data-label="foto favorit" data-new>
+  <div class="ph full"></div>
+  <i class="rc-star" style="left:8cqw;top:10cqw;width:7cqw;background:#f7f9fc"></i>
+  <i class="rc-star" style="left:84cqw;top:20cqw;width:5cqw;background:#f7f9fc"></i>
+  <i class="rc-star" style="left:76cqw;top:6cqw;width:3.4cqw;background:#c8a96b"></i>
+  <p class="cap" e>my favorite photo of us</p>
+  <p class="sub" e>01.09.2026</p>
+</section>
+
+<!-- 12 -->
 <section class="page rc-play" data-id="rc-play" data-label="playlist">
   <div class="top">
     <i class="dot" style="left:-4cqw;top:-2cqw;width:13cqw"></i>
@@ -652,7 +776,26 @@ To *who we were*, *who we are*, and *everything still waiting* for us.</p>
   </div>
 </section>
 
-<!-- 10 -->
+<!-- 13 -->
+<section class="page rc-paper nb-quiz" data-id="rc-quiz" data-label="kuis kecil" data-new>
+  <div class="frame"></div>
+  <h2 class="t" e>Mini Quiz</h2>
+  <div class="tab">
+    <div class="qrow head"><span>&nbsp;</span><span e>You</span><span e>Me</span></div>
+      <div class="qrow"><span class="qt"><span e>Who said "I love you" first?</span></span><button class="ck nb-dot" type="button" aria-label="Pilih"></button><button class="ck nb-dot" type="button" aria-label="Pilih"></button></div>
+      <div class="qrow"><span class="qt"><span e>Who is more likely to be late?</span></span><button class="ck nb-dot" type="button" aria-label="Pilih"></button><button class="ck nb-dot" type="button" aria-label="Pilih"></button></div>
+      <div class="qrow"><span class="qt"><span e>Who made the first move?</span></span><button class="ck nb-dot" type="button" aria-label="Pilih"></button><button class="ck nb-dot" type="button" aria-label="Pilih"></button></div>
+      <div class="qrow"><span class="qt"><span e>Who is the better cook?</span></span><button class="ck nb-dot" type="button" aria-label="Pilih"></button><button class="ck nb-dot" type="button" aria-label="Pilih"></button></div>
+      <div class="qrow"><span class="qt"><span e>Who cries more during movies?</span></span><button class="ck nb-dot" type="button" aria-label="Pilih"></button><button class="ck nb-dot" type="button" aria-label="Pilih"></button></div>
+      <div class="qrow"><span class="qt"><span e>Who is more spontaneous?</span></span><button class="ck nb-dot" type="button" aria-label="Pilih"></button><button class="ck nb-dot" type="button" aria-label="Pilih"></button></div>
+      <div class="qrow"><span class="qt"><span e>Who falls asleep first?</span></span><button class="ck nb-dot" type="button" aria-label="Pilih"></button><button class="ck nb-dot" type="button" aria-label="Pilih"></button></div>
+      <div class="qrow"><span class="qt"><span e>Who eats the most?</span></span><button class="ck nb-dot" type="button" aria-label="Pilih"></button><button class="ck nb-dot" type="button" aria-label="Pilih"></button></div>
+      <div class="qrow"><span class="qt"><span e>Who gets lost more often?</span></span><button class="ck nb-dot" type="button" aria-label="Pilih"></button><button class="ck nb-dot" type="button" aria-label="Pilih"></button></div>
+      <div class="qrow"><span class="qt"><span e>Who says "I miss you" first?</span></span><button class="ck nb-dot" type="button" aria-label="Pilih"></button><button class="ck nb-dot" type="button" aria-label="Pilih"></button></div>
+  </div>
+</section>
+
+<!-- 14 -->
 <section class="page rc-love" data-id="rc-love" data-label="hal yang aku suka">
   <div class="rc-bloom soft"></div>
   <div class="ph bg"></div>
@@ -676,7 +819,23 @@ To *who we were*, *who we are*, and *everything still waiting* for us.</p>
   <span class="chip" style="left:38cqw;top:133cqw" e>(11) every bit of you</span>
 </section>
 
-<!-- 11 -->
+<!-- 15 -->
+<section class="page rc-cord nb-bucket" data-id="rc-bucket" data-label="bucket list" data-new>
+  <h2 class="t"><span class="a" e>things we still want to do</span><span class="script" e>Bucket List</span></h2>
+  <div class="list">
+    <div class="bi"><button class="ck nb-box" type="button" aria-label="Tandai selesai"></button><span e>Watch the sunrise together</span></div>
+    <div class="bi"><button class="ck nb-box" type="button" aria-label="Tandai selesai"></button><span e>Take a trip with no plan</span></div>
+    <div class="bi"><button class="ck nb-box" type="button" aria-label="Tandai selesai"></button><span e>Cook a full dinner, no recipe</span></div>
+    <div class="bi"><button class="ck nb-box" type="button" aria-label="Tandai selesai"></button><span e>See our favorite band live</span></div>
+    <div class="bi"><button class="ck nb-box" type="button" aria-label="Tandai selesai"></button><span e>Build a playlist for every season</span></div>
+    <div class="bi"><button class="ck nb-box" type="button" aria-label="Tandai selesai"></button><span e>Visit the sea in the rain</span></div>
+    <div class="bi"><button class="ck nb-box" type="button" aria-label="Tandai selesai"></button><span e>Write letters to open in 5 years</span></div>
+  </div>
+  <div class="nb-pol" style="left:12cqw;top:99cqw;transform:rotate(-3deg)"><i class="tp"></i><div class="ph"></div><p class="cap" e>next stop?</p></div>
+  <div class="nb-pol" style="left:54cqw;top:97cqw;transform:rotate(3deg)"><i class="tp"></i><div class="ph"></div><p class="cap" e>someday soon</p></div>
+</section>
+
+<!-- 16 -->
 <section class="page rc-mood" data-id="rc-mood" data-label="moodboard">
   <div class="upper">
     <div class="rc-bloom wide dim"></div>
@@ -707,7 +866,20 @@ blue</span></div>
   <p class="here" e>Here's to Us</p>
 </section>
 
-<!-- 12 -->
+<!-- 17 -->
+<section class="page rc-wine nb-chat" data-id="rc-chat" data-label="tanya jawab" data-new>
+  <h2 class="t"><span class="a" e>Frequently</span><span class="script" e>(Un)Asked</span></h2>
+  <div class="bubbles">
+    <div class="bub bq"><b>Q:</b> <span e>When did you know it was something real?</span></div>
+    <div class="bub ba"><b>A:</b> <span e>When I caught myself saving every little story just to tell you later.</span></div>
+    <div class="bub bq"><b>Q:</b> <span e>The tiny habit of mine you secretly love?</span></div>
+    <div class="bub ba"><b>A:</b> <span e>The way you hum when you think nobody can hear. It's my favorite song.</span></div>
+    <div class="bub bq"><b>Q:</b> <span e>What do you hope for us next?</span></div>
+    <div class="bub ba"><b>A:</b> <span e>More lazy mornings, more road trips, and the same laugh at the end of every day.</span></div>
+  </div>
+</section>
+
+<!-- 18 -->
 <section class="page rc-eyes" data-id="rc-eyes" data-label="dari mataku">
   <div class="upper"></div>
   <i class="bow" style="left:-6cqw;top:3cqw;width:46cqw"></i>
@@ -722,7 +894,57 @@ a thing *I'm grateful for*</p>
   <div class="ph big"></div>
 </section>
 
-<!-- 13 -->
+<!-- 19 -->
+<section class="page rc-paper nb-booth" data-id="rc-booth" data-label="photobooth" data-new>
+  <h2 class="t" e>Photobooth</h2>
+  <div class="strip" style="left:15cqw;transform:rotate(-2deg)"><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div></div>
+  <div class="strip" style="left:59cqw;transform:rotate(2.5deg)"><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div></div>
+  <i class="rc-star" style="left:45.2cqw;top:58cqw;width:7cqw;background:#c8a96b"></i>
+  <i class="rc-star" style="left:47.4cqw;top:80cqw;width:4cqw;background:#152849"></i>
+  <p class="foot" e>four frames, one forever</p>
+</section>
+
+<!-- 20 -->
+<section class="page rc-wine nb-thanks" data-id="rc-thanks" data-label="10 terima kasih" data-new>
+  <div class="col"><div class="ph"></div><div class="ph"></div><div class="ph"></div></div>
+  <h2 class="t"><span class="a" e>10</span><span class="script" e>Silent Thanks</span></h2>
+  <ol class="ls">
+    <li><span e>Thank you for always listening.</span></li>
+    <li><span e>For trying to understand me.</span></li>
+    <li><span e>For making me laugh on bad days.</span></li>
+    <li><span e>For every small thing you notice.</span></li>
+    <li><span e>For being patient with me.</span></li>
+    <li><span e>For going through it all together.</span></li>
+    <li><span e>For the memories we keep making.</span></li>
+    <li><span e>For choosing to stay.</span></li>
+    <li><span e>For being part of my everyday.</span></li>
+    <li><span e>For this year, and the next ones.</span></li>
+  </ol>
+</section>
+
+<!-- 21 -->
+<section class="page rc-paper nb-places" data-id="rc-places" data-label="tempat kita" data-new>
+  <h2 class="t"><span class="a" e>the places</span><span class="script" e>We've Been</span></h2>
+  <svg class="route" viewBox="0 0 100 141.42" preserveAspectRatio="none" aria-hidden="true"><path d="M25 39 C45 41 60 49 71 63 C84 79 40 70 27 91 C14 110 50 107 69 113" fill="none" stroke="#4f7896" stroke-width=".55" stroke-linecap="round" stroke-dasharray="1.2 1.8"/></svg>
+  <div class="stop" style="left:11.5cqw;top:25cqw"><div class="ph"></div><span class="tag" e>first date</span></div>
+  <div class="stop" style="left:58cqw;top:50cqw"><div class="ph"></div><span class="tag" e>our favorite cafe</span></div>
+  <div class="stop" style="left:13.5cqw;top:75cqw"><div class="ph"></div><span class="tag" e>that long drive</span></div>
+  <div class="stop" style="left:56cqw;top:99cqw"><div class="ph"></div><span class="tag" e>by the sea</span></div>
+</section>
+
+<!-- 22 -->
+<section class="page rc-paper nb-next" data-id="rc-next" data-label="bab selanjutnya" data-new>
+  <div class="film"><div class="ph"></div><div class="ph"></div><div class="ph"></div><div class="ph"></div></div>
+  <h2 class="t" e>Our Next Chapter</h2>
+  <div class="tx">
+    <p e rich>Looking back, we've *already walked* through so much. From small things that once felt ordinary to moments that *became our favorite stories*.</p>
+    <p e rich>There are places we haven't been, photos we haven't taken, and *habits we haven't found yet*. I can't wait.</p>
+    <p e rich>I don't know what the next chapter holds, but I'd like to write it *slowly, our way*, and keep choosing each other on every page.</p>
+  </div>
+  <p class="sign" e>see you on the next page.</p>
+</section>
+
+<!-- 23 -->
 <section class="page rc-close" data-id="rc-close" data-label="penutup">
   <div class="rc-bloom dim"></div>
   <div class="ph bg"></div>
@@ -731,7 +953,7 @@ a thing *I'm grateful for*</p>
   <p e rich>and if I had to do it all over, *I'd still pick this story*.</p>
 </section>
 
-<!-- 14 -->
+<!-- 24 -->
 <section class="page rc-leaves rc-back" data-id="rc-back" data-label="sampul belakang">
   <div class="mid">
     <div class="ph bw"></div>
@@ -1412,6 +1634,21 @@ a thing *I'm grateful for*</p>
     state = Object.assign(state, embedded || {}, stored || {});
     state.texts = state.texts || {}; state.photos = state.photos || {}; state.checks = state.checks || {};
     if (!Array.isArray(state.pages) || !state.pages.some(x => TPL.has(x.tpl))) state.pages = defaultPages();
+    /* templat baru (data-new) disisipkan ke susunan yang sudah tersimpan, setelah templat pendahulunya */
+    state.known = Array.isArray(state.known) ? state.known : [];
+    let grew = false;
+    TPL_ORDER.forEach((id, idx) => {
+      if (!TPL.get(id).hasAttribute("data-new") || state.known.includes(id)) return;
+      state.known.push(id); grew = true;
+      if (state.pages.some(x => x.tpl === id)) return;
+      let at = 0;
+      for (let k = idx - 1; k >= 0; k--) {
+        const pos = state.pages.findIndex(x => x.uid === TPL_ORDER[k]);
+        if (pos >= 0) { at = pos + 1; break; }
+      }
+      state.pages.splice(at, 0, { tpl: id, uid: id });
+    });
+    if (grew) save();
     if (!stored && embedded) state.edit = false;
     rebuild();
     requestAnimationFrame(dealIn);
