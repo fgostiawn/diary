@@ -268,10 +268,22 @@ body.ready .pager{animation:pager-in .85s .4s var(--spring) both}
 }
 /* Safari/iPhone: margin cetak dibuat sendiri dan @page diabaikan, jadi lembar A4 penuh terpotong ke halaman berikutnya.
    Mode aman: lembar diperkecil (zoom) dan ditengahkan supaya satu lembar = satu halaman. */
+/* "zoom" membuat satuan cqw menyusut dua kali di WebKit, jadi lembar diperkecil dengan transform di dalam pembungkus
+   yang ukurannya sudah disesuaikan (agar tata letak halaman tetap tahu ukuran akhirnya). */
 @media print{
-  html.safe-print .sheet{zoom:var(--print-zoom,.8);margin-inline:auto}
+  html.safe-print .sheet-wrap{width:calc(var(--sw) * var(--print-zoom,.8));height:calc(var(--sh) * var(--print-zoom,.8));margin:0 auto;overflow:hidden;break-after:page;page-break-after:always}
+  html.safe-print .sheet-wrap:last-child{break-after:auto;page-break-after:auto}
+  html.safe-print .sheet-wrap.port{--sw:210mm;--sh:296.6mm}
+  html.safe-print .sheet-wrap.land{--sw:297mm;--sh:209.6mm}
+  html.safe-print .sheet{transform:scale(var(--print-zoom,.8));transform-origin:0 0;break-after:auto;page-break-after:auto}
   .sheet{break-inside:avoid;page-break-inside:avoid}
 }
+.menu-card [data-st]{display:flex;flex-direction:column;gap:8px}
+.menu-card [data-st][hidden]{display:none}
+.mbtn.pri{background:#fbf3b5;border-color:#fbf3b5;color:#1a2a45}
+.mbtn.pri:hover{background:#fff7c8}
+.xbar{height:8px;border-radius:99px;background:#e9dfcf;overflow:hidden;margin:4px 4px 10px}
+.xbar i{display:block;height:100%;width:100%;background:#7c1d1a;border-radius:99px;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s var(--ease)}
 .pz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 4px}
 .pz button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px;border:1px solid #e4d9c9;border-radius:12px;background:#fff;color:#2b1f19;font:600 15px/1 var(--f-sans);cursor:pointer;transition:background-color .2s,border-color .2s,transform .4s var(--spring)}
 .pz button small{font:500 11px/1.2 var(--f-sans);color:#7a6658}

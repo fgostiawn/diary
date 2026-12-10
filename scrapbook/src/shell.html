@@ -29,7 +29,8 @@
     <button class="btn" id="t-edit" type="button" aria-pressed="false">Mode edit</button>
     <button class="btn edit-only" id="b-many" type="button">Isi banyak foto</button>
     <button class="btn" id="b-share" type="button" data-top-only>Bagikan file</button>
-    <button class="btn primary" id="b-print" type="button" data-top-only>Cetak / PDF</button>
+    <button class="btn primary" id="b-pdf" type="button" data-top-only>Unduh PDF</button>
+    <button class="btn" id="b-print" type="button" data-top-only>Cetak</button>
     <button class="btn warn edit-only" id="b-reset" type="button">Reset</button>
     <span class="status" id="status" aria-live="polite"></span>
   </div>
@@ -58,10 +59,31 @@
     <button class="mbtn ghost" type="button" data-act="cancel">Batal</button>
   </div>
 </div>
+<div class="menu" id="export-menu" hidden>
+  <div class="menu-card" role="dialog" aria-modal="true" aria-labelledby="export-title">
+    <p class="menu-title" id="export-title">Unduh template</p>
+    <div data-st="choose">
+      <p class="pnote" id="exp-info"></p>
+      <button class="mbtn pri" type="button" data-make="pdf">Buat PDF (A4)</button>
+      <button class="mbtn" type="button" data-make="img">Buat gambar JPG per halaman</button>
+      <button class="mbtn ghost" type="button" data-cancel>Batal</button>
+    </div>
+    <div data-st="busy" hidden>
+      <p class="pnote" id="exp-msg">Menyiapkan…</p>
+      <div class="xbar" aria-hidden="true"><i id="exp-bar"></i></div>
+      <button class="mbtn ghost" type="button" data-cancel>Batalkan</button>
+    </div>
+    <div data-st="done" hidden>
+      <p class="pnote" id="exp-done"></p>
+      <button class="mbtn pri" type="button" data-save id="exp-save">Simpan</button>
+      <button class="mbtn ghost" type="button" data-cancel>Tutup</button>
+    </div>
+  </div>
+</div>
 <div class="menu" id="print-menu" hidden>
   <div class="menu-card" role="dialog" aria-modal="true" aria-labelledby="print-title">
     <p class="menu-title" id="print-title">Cetak / PDF</p>
-    <p class="pnote">Safari dan iPhone menambahkan margin sendiri, jadi lembar perlu sedikit diperkecil agar tidak terpotong. Pilih ukurannya:</p>
+    <p class="pnote">Disarankan memakai <b>Unduh PDF</b>: hasilnya sama persis dengan tampilan di layar. Cetak langsung dari Safari bisa mengubah tampilan, dan lembar perlu diperkecil agar tidak terpotong. Pilih ukurannya:</p>
     <div class="pz" id="pz" role="group" aria-label="Ukuran lembar">
       <button type="button" data-z="0.70" aria-pressed="false">70%<small>paling aman</small></button>
       <button type="button" data-z="0.80" aria-pressed="true">80%<small>disarankan</small></button>
