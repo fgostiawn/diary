@@ -418,13 +418,16 @@
   });
   /* WebKit: mesin cetaknya salah menggambar gradasi/latar dan menambah margin sendiri, jadi yang dicetak adalah gambar
      setiap lembar (hasil foto layar yang sama dengan Unduh PDF), bukan halaman webnya. */
-  async function printFlow() {
-    try { await printAsImages(); }
+  async function printFlow(strict) {
+    try { await printAsImages(!!strict); }
     catch (e) {
-      if (e && e.message === "cancel") return;
+      if (e && e.message === "cancel") { hideLayer(expMenu); return; }
       console.error(e); clearPrintImages();
-      hideLayer(expMenu); toast("Gagal menyiapkan gambar. Mencetak langsung (tampilan bisa berbeda).");
-      setTimeout(() => window.print(), 600);
+      expOut = { kind: "direct" };
+      $("#exp-done").textContent = "Maaf, lembar gagal disiapkan sebagai gambar. Coba mode kompatibel, atau cetak langsung (tampilan di hasil cetak bisa berbeda dari web).";
+      const er = $("#exp-err"); er.textContent = (e && e.name ? e.name + ": " : "") + (e && e.message ? e.message : String(e)); er.hidden = false;
+      $("#exp-save").textContent = "Cetak langsung (bisa berbeda)"; $("#exp-save").hidden = false; $("#exp-open").hidden = true; $("#exp-how").hidden = true; $("#exp-diag").hidden = true;
+      setStage("done"); showLayer(expMenu);
     }
   }
   pz.addEventListener("click", e => {
@@ -486,6 +489,7 @@
   const enc = new TextEncoder();
   const A4W = 794, A4H = 1123;            // A4 pada 96 dpi
   const EXP_SCALE = 2;                    // ~192 dpi
+  const diag = { fonts: 0, tries: [] };
   let expCancel = false, expBusy = false, expOut = null, expKind = "pdf", fontCssPromise = null, prevUrl = null, openUrl = null;
 
   const blobToDataUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
@@ -574,8 +578,9 @@
     const px = probe.getContext("2d", { willReadFrequently: true });
     const sig = () => { px.drawImage(cv, 0, 0, 24, 34); const d = px.getImageData(0, 0, 24, 34).data; let s = 7; for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] * 3 + d[i + 1] * 5 + d[i + 2] * 7) >>> 0; return s; };
     const tries = strict ? 8 : (webkitPrint ? 5 : 1);
-    let prev = -1;
+    let prev = -1, used = 0;
     for (let k = 0; k < tries; k++) {
+      used++;
       const img = await loadSvgImage(svg);
       cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
       if (tries === 1) break;
@@ -584,6 +589,7 @@
       prev = s;
       await wait(strict ? 450 : 220);
     }
+    diag.tries.push(used);
     return cv;
   }
 
@@ -659,10 +665,19 @@
     return "Cetak dari PDF: buka PDF, tekan Ctrl+P (Cmd+P di Mac). Pilih kertas A4, skala 100% atau Actual size, margin None.";
   }
 
+  function fillDiag(extra) {
+    const t = diag.tries, avg = t.length ? (t.reduce((a, b) => a + b, 0) / t.length).toFixed(1) : "-";
+    const el = $("#exp-diag");
+    el.textContent = "huruf tertanam: " + diag.fonts + " | lembar: " + t.length + " | percobaan gambar rata-rata: " + avg + " | " + (webkitPrint ? "WebKit" : "Chromium/Gecko") + (extra ? " | " + extra : "");
+    el.hidden = false;
+    if (!diag.fonts) { $("#exp-how").textContent = "Peringatan: huruf Google gagal diunduh sehingga huruf di hasil bisa berbeda dari web. Periksa koneksi internet lalu coba lagi. " + $("#exp-how").textContent; }
+  }
+
   /* memotret semua lembar -> [{bytes,w,h}] */
   async function captureSheets(strict) {
     expProgress(0, 1, "Menyiapkan huruf dan gambar…");
     const fonts = await embeddedFontCss();
+    diag.fonts = (fonts.match(/@font-face/g) || []).length; diag.tries = [];
     const baseCss = pageCss();
     // gambar latar sudah dimuat di dokumen utama supaya siap saat SVG dirender
     await Promise.all([...baseCss.matchAll(/url\("(data:image\/(?:jpeg|webp|png)[^"]+)"\)/g)].map(m => { const im = new Image(); im.src = m[1]; return im.decode().catch(() => {}); }));
@@ -694,21 +709,23 @@
     printUrls.forEach(u => URL.revokeObjectURL(u));
     printUrls = [];
   }
-  async function printAsImages() {
-    expCancel = false; expBusy = true;
+  async function printAsImages(strict) {
+    expCancel = false; expBusy = true; expKind = "print"; expOut = null;
     $("#export-title").textContent = "Menyiapkan cetak";
-    $("#exp-prev").hidden = true; setStage("busy"); showLayer(expMenu);
+    $("#exp-err").hidden = true; $("#exp-prev").hidden = true; setStage("busy"); showLayer(expMenu);
     try {
       clearPrintImages();
-      const { shots, land } = await captureSheets(false);
+      const { shots, land } = await captureSheets(strict);
       expProgress(1, 1, "Menyiapkan jendela cetak…");
       const imgs = shots.map(s => { const u = URL.createObjectURL(new Blob([s.bytes], { type: "image/jpeg" })); printUrls.push(u); const w = document.createElement("div"); w.className = "pimg " + (land ? "land" : "port"); const im = new Image(); im.alt = ""; im.src = u; w.append(im); return { w, im }; });
       pimgBox.replaceChildren(...imgs.map(x => x.w));
       await Promise.all(imgs.map(x => x.im.decode().catch(() => {})));
-      document.documentElement.classList.add("print-images");
-      hideLayer(expMenu);
-      await wait(350);
-      window.print();
+      expOut = { kind: "print" };
+      showPrev(shots[0].bytes);
+      $("#exp-done").textContent = "Periksa pratinjau lembar 1 di atas: itulah yang akan dicetak (" + shots.length + " lembar). Kalau sudah sesuai dengan template, ketuk Cetak sekarang.";
+      $("#exp-save").textContent = "Cetak sekarang"; $("#exp-save").hidden = false; $("#exp-open").hidden = true;
+      $("#exp-how").textContent = "Di jendela cetak pilih kertas A4. Untuk menyimpan sebagai PDF: cubit pratinjau halaman, lalu ketuk Bagikan dan Simpan ke Berkas."; $("#exp-how").hidden = false;
+      fillDiag(); setStage("done");
     } finally { expBusy = false; }
   }
 
@@ -735,6 +752,7 @@
       $("#exp-save").textContent = kind === "pdf" ? (share ? "Simpan / bagikan PDF" : "Unduh PDF") : (share ? "Simpan gambar" : "Unduh semua gambar (ZIP)");
       $("#exp-how").textContent = kind === "pdf" ? howToPrint() : "Gambar JPG berukuran A4 (sekitar 190 dpi), siap dicetak dari aplikasi Foto atau dibagikan.";
       $("#exp-how").hidden = false;
+      fillDiag();
       setStage("done");
     } catch (e) {
       if (e && e.message === "cancel") { setStage("choose"); }
@@ -750,6 +768,8 @@
 
   async function deliverExport() {
     if (!expOut) return;
+    if (expOut.kind === "print") { document.documentElement.classList.add("print-images"); hideLayer(expMenu); setTimeout(() => window.print(), 350); return; }
+    if (expOut.kind === "direct") { hideLayer(expMenu); setTimeout(() => window.print(), 350); return; }
     const share = coarseShare();
     try {
       if (expOut.kind === "pdf") {
@@ -770,11 +790,11 @@
     if (!window.open(openUrl, "_blank")) location.href = openUrl;
   }
 
-  $("#b-pdf").addEventListener("click", () => { $("#export-title").textContent = "Unduh template"; expOut = null; $("#exp-save").hidden = false; expInfo(); setStage("choose"); showLayer(expMenu); $("[data-make]", expMenu).focus({ preventScroll: true }); });
+  $("#b-pdf").addEventListener("click", () => { $("#export-title").textContent = "Unduh template"; expOut = null; $("#exp-diag").hidden = true; $("#exp-save").hidden = false; expInfo(); setStage("choose"); showLayer(expMenu); $("[data-make]", expMenu).focus({ preventScroll: true }); });
   expMenu.addEventListener("click", e => {
     if (e.target === expMenu || e.target.closest("[data-cancel]")) { if (expBusy) { expCancel = true; return; } hideLayer(expMenu); return; }
     const mk = e.target.closest("[data-make]"); if (mk && !expBusy) { runExport(mk.dataset.make, false); return; }
-    if (e.target.closest("[data-retry]") && !expBusy) { runExport(expKind, true); return; }
+    if (e.target.closest("[data-retry]") && !expBusy) { if (expKind === "print") printFlow(true); else runExport(expKind, true); return; }
     if (e.target.closest("[data-open]")) { openExport(); return; }
     if (e.target.closest("[data-save]")) deliverExport();
   });
