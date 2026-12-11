@@ -709,6 +709,14 @@
     printUrls.forEach(u => URL.revokeObjectURL(u));
     printUrls = [];
   }
+  function sizePrintImages() {
+    const z = parseFloat(zoomPick) || 0.8;
+    $$(".pimg", pimgBox).forEach(w => {
+      const land = w.classList.contains("land");
+      w.style.width = ((land ? 297 : 210) * z).toFixed(2) + "mm";
+      w.style.height = ((land ? 209.6 : 296.6) * z).toFixed(2) + "mm";
+    });
+  }
   async function printAsImages(strict) {
     expCancel = false; expBusy = true; expKind = "print"; expOut = null;
     $("#export-title").textContent = "Menyiapkan cetak";
@@ -719,6 +727,7 @@
       expProgress(1, 1, "Menyiapkan jendela cetak…");
       const imgs = shots.map(s => { const u = URL.createObjectURL(new Blob([s.bytes], { type: "image/jpeg" })); printUrls.push(u); const w = document.createElement("div"); w.className = "pimg " + (land ? "land" : "port"); const im = new Image(); im.alt = ""; im.src = u; w.append(im); return { w, im }; });
       pimgBox.replaceChildren(...imgs.map(x => x.w));
+      sizePrintImages();
       await Promise.all(imgs.map(x => x.im.decode().catch(() => {})));
       expOut = { kind: "print" };
       showPrev(shots[0].bytes);
@@ -768,7 +777,7 @@
 
   async function deliverExport() {
     if (!expOut) return;
-    if (expOut.kind === "print") { document.documentElement.classList.add("print-images"); hideLayer(expMenu); setTimeout(() => window.print(), 350); return; }
+    if (expOut.kind === "print") { sizePrintImages(); document.documentElement.classList.add("print-images"); hideLayer(expMenu); setTimeout(() => window.print(), 350); return; }
     if (expOut.kind === "direct") { hideLayer(expMenu); setTimeout(() => window.print(), 350); return; }
     const share = coarseShare();
     try {
