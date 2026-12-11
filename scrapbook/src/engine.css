@@ -274,11 +274,11 @@ body.ready .pager{animation:pager-in .85s .4s var(--spring) both}
 @media print{
   html.print-images .book{display:none!important}
   html.print-images #print-images{display:block}
-  #print-images .pimg{margin:0 auto;overflow:hidden;break-after:page;page-break-after:always;width:calc(var(--sw) * var(--print-zoom,.8));height:calc(var(--sh) * var(--print-zoom,.8))}
+  /* Pembungkus diberi ukuran mm lewat JS dan gambar absolute: WebKit memakai lebar asli gambar (1588 px) untuk menghitung
+     "muat ke halaman" sehingga seluruh halaman mengecil 50% bila gambar ikut aliran. */
+  #print-images .pimg{position:relative;display:block;margin:0 auto;overflow:hidden;break-after:page;page-break-after:always;break-inside:avoid}
   #print-images .pimg:last-child{break-after:auto;page-break-after:auto}
-  #print-images .pimg.port{--sw:210mm;--sh:296.6mm}
-  #print-images .pimg.land{--sw:297mm;--sh:209.6mm}
-  #print-images img{display:block;width:100%;height:100%}
+  #print-images img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none}
 }
 @media print{
   html.safe-print .sheet-wrap{width:calc(var(--sw) * var(--print-zoom,.8));height:calc(var(--sh) * var(--print-zoom,.8));margin:0 auto;overflow:hidden;break-after:page;page-break-after:always}
