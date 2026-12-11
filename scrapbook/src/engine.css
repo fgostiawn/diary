@@ -296,6 +296,8 @@ body.ready .pager{animation:pager-in .85s .4s var(--spring) both}
 .xprev[hidden]{display:none}
 .xerr{margin:0;padding:0 6px;font:500 11px/1.4 ui-monospace,Menlo,monospace;color:#8a3a30;word-break:break-word}
 .xerr[hidden]{display:none}
+.xdiag{margin:0;padding:0 6px;font:500 10.5px/1.45 ui-monospace,Menlo,monospace;color:#8a7a6e;word-break:break-word;text-align:center}
+.xdiag[hidden]{display:none}
 .pnote.sm{font-size:12px;color:#6e5c50;padding-bottom:2px}
 .mbtn.sub{font-weight:500;font-size:13px;color:#5b4a3f;background:transparent}
 .mbtn[hidden]{display:none}
