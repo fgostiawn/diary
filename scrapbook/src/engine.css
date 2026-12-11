@@ -282,6 +282,13 @@ body.ready .pager{animation:pager-in .85s .4s var(--spring) both}
 .menu-card [data-st][hidden]{display:none}
 .mbtn.pri{background:#fbf3b5;border-color:#fbf3b5;color:#1a2a45}
 .mbtn.pri:hover{background:#fff7c8}
+.xprev{display:block;max-width:100%;max-height:26vh;width:auto;height:auto;margin:0 auto 6px;border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.28);background:#fff}
+.xprev[hidden]{display:none}
+.xerr{margin:0;padding:0 6px;font:500 11px/1.4 ui-monospace,Menlo,monospace;color:#8a3a30;word-break:break-word}
+.xerr[hidden]{display:none}
+.pnote.sm{font-size:12px;color:#6e5c50;padding-bottom:2px}
+.mbtn.sub{font-weight:500;font-size:13px;color:#5b4a3f;background:transparent}
+.mbtn[hidden]{display:none}
 .xbar{height:8px;border-radius:99px;background:#e9dfcf;overflow:hidden;margin:4px 4px 10px}
 .xbar i{display:block;height:100%;width:100%;background:#7c1d1a;border-radius:99px;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s var(--ease)}
 .pz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 4px}
@@ -296,4 +303,7 @@ body.ready .pager{animation:pager-in .85s .4s var(--spring) both}
   .book{opacity:1!important}
   .sheet.deal,.page.page-new{animation:none!important}
 }
+
+/* dialog tidak pernah lebih tinggi dari layar; isinya bisa digulir */
+.menu-card{max-height:calc(100vh - 24px - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
 
