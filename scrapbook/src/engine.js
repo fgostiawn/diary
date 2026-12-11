@@ -22,6 +22,7 @@
     setTimeout(() => { el.hidden = true; el.classList.remove("closing"); }, 150);
   };
 
+  let printUrls = [];      // gambar lembar untuk cetak di WebKit; dibuang bila isi berubah
   let framed = false;
   try { framed = window.self !== window.top; } catch (e) { framed = true; }
   if (framed) document.body.classList.add("framed");
@@ -76,6 +77,7 @@
   const statusEl = $("#status");
   let saveTimer = null;
   function save() {
+    if (printUrls.length) clearPrintImages();
     statusEl.textContent = "Menyimpan…";
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
@@ -414,6 +416,17 @@
     if (document.activeElement) document.activeElement.blur();
     if (webkitPrint) { showLayer(printMenu); $("[data-print]", printMenu).focus({ preventScroll: true }); } else doPrint();
   });
+  /* WebKit: mesin cetaknya salah menggambar gradasi/latar dan menambah margin sendiri, jadi yang dicetak adalah gambar
+     setiap lembar (hasil foto layar yang sama dengan Unduh PDF), bukan halaman webnya. */
+  async function printFlow() {
+    try { await printAsImages(); }
+    catch (e) {
+      if (e && e.message === "cancel") return;
+      console.error(e); clearPrintImages();
+      hideLayer(expMenu); toast("Gagal menyiapkan gambar. Mencetak langsung (tampilan bisa berbeda).");
+      setTimeout(() => window.print(), 600);
+    }
+  }
   pz.addEventListener("click", e => {
     const b = e.target.closest("[data-z]"); if (!b) return;
     zoomPick = b.dataset.z; try { localStorage.setItem("zk-print-zoom", zoomPick); } catch (er) {}
@@ -421,7 +434,7 @@
   });
   printMenu.addEventListener("click", e => {
     if (e.target === printMenu || e.target.closest("[data-cancel]")) { hideLayer(printMenu); return; }
-    if (e.target.closest("[data-print]")) { hideLayer(printMenu); setTimeout(() => window.print(), 260); }
+    if (e.target.closest("[data-print]")) { hideLayer(printMenu); setTimeout(printFlow, 260); }
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !printMenu.hidden) hideLayer(printMenu); });
   const resetBtn = $("#b-reset");
@@ -646,32 +659,66 @@
     return "Cetak dari PDF: buka PDF, tekan Ctrl+P (Cmd+P di Mac). Pilih kertas A4, skala 100% atau Actual size, margin None.";
   }
 
+  /* memotret semua lembar -> [{bytes,w,h}] */
+  async function captureSheets(strict) {
+    expProgress(0, 1, "Menyiapkan huruf dan gambar…");
+    const fonts = await embeddedFontCss();
+    const baseCss = pageCss();
+    // gambar latar sudah dimuat di dokumen utama supaya siap saat SVG dirender
+    await Promise.all([...baseCss.matchAll(/url\("(data:image\/(?:jpeg|webp|png)[^"]+)"\)/g)].map(m => { const im = new Image(); im.src = m[1]; return im.decode().catch(() => {}); }));
+    const land = state.mode === "land";
+    const pw = land ? A4H / 2 : A4W, ph = land ? A4W : A4H, sheetW = land ? A4H : A4W;
+    const cw = Math.round(sheetW * EXP_SCALE), ch = Math.round(ph * EXP_SCALE);
+    const groups = sheetGroups(), shots = [];
+    for (let i = 0; i < groups.length; i++) {
+      if (expCancel) throw new Error("cancel");
+      expProgress(i, groups.length, (strict ? "Mode kompatibel: " : "") + "memotret lembar " + (i + 1) + " dari " + groups.length + "…");
+      await wait(30);
+      const css = fonts + "\n" + trimAssets(baseCss, usedAssets(groups[i]));
+      const cv = await rasterize(sheetSvg(groups[i], pw, ph, sheetW, css), cw, ch, strict);
+      const bytes = await canvasJpeg(cv);
+      shots.push({ bytes, w: cw, h: ch });
+      cv.width = cv.height = 0;
+      if (i === 0 || i === groups.length - 1 || i % 3 === 0) showPrev(bytes);
+    }
+    return { shots, land };
+  }
+
+  /* cetak (WebKit): lembar dipotret lalu dicetak sebagai gambar */
+  const pimgBox = document.createElement("div");
+  pimgBox.id = "print-images"; pimgBox.setAttribute("aria-hidden", "true");
+  document.body.append(pimgBox);
+  function clearPrintImages() {
+    document.documentElement.classList.remove("print-images");
+    pimgBox.replaceChildren();
+    printUrls.forEach(u => URL.revokeObjectURL(u));
+    printUrls = [];
+  }
+  async function printAsImages() {
+    expCancel = false; expBusy = true;
+    $("#export-title").textContent = "Menyiapkan cetak";
+    $("#exp-prev").hidden = true; setStage("busy"); showLayer(expMenu);
+    try {
+      clearPrintImages();
+      const { shots, land } = await captureSheets(false);
+      expProgress(1, 1, "Menyiapkan jendela cetak…");
+      const imgs = shots.map(s => { const u = URL.createObjectURL(new Blob([s.bytes], { type: "image/jpeg" })); printUrls.push(u); const w = document.createElement("div"); w.className = "pimg " + (land ? "land" : "port"); const im = new Image(); im.alt = ""; im.src = u; w.append(im); return { w, im }; });
+      pimgBox.replaceChildren(...imgs.map(x => x.w));
+      await Promise.all(imgs.map(x => x.im.decode().catch(() => {})));
+      document.documentElement.classList.add("print-images");
+      hideLayer(expMenu);
+      await wait(350);
+      window.print();
+    } finally { expBusy = false; }
+  }
+
   async function runExport(kind, strict) {
     expCancel = false; expBusy = true; expOut = null; expKind = kind;
     $("#exp-err").hidden = true; $("#exp-save").hidden = false; $("#exp-open").hidden = kind !== "pdf";
     setStage("busy"); $("#exp-prev").hidden = true;
     try {
-      expProgress(0, 1, "Menyiapkan huruf dan gambar…");
-      const fonts = await embeddedFontCss();
-      const baseCss = pageCss();
-      // gambar latar sudah dimuat di dokumen utama supaya siap saat SVG dirender
-      await Promise.all([...baseCss.matchAll(/url\("(data:image\/(?:jpeg|webp|png)[^"]+)"\)/g)].map(m => { const im = new Image(); im.src = m[1]; return im.decode().catch(() => {}); }));
-      const land = state.mode === "land";
-      const pw = land ? A4H / 2 : A4W, ph = land ? A4W : A4H, sheetW = land ? A4H : A4W;
-      const cw = Math.round(sheetW * EXP_SCALE), ch = Math.round(ph * EXP_SCALE);
-      const groups = sheetGroups(), shots = [];
-      for (let i = 0; i < groups.length; i++) {
-        if (expCancel) throw new Error("cancel");
-        expProgress(i, groups.length, (strict ? "Mode kompatibel: " : "") + "memotret lembar " + (i + 1) + " dari " + groups.length + "…");
-        await wait(30);
-        const css = fonts + "\n" + trimAssets(baseCss, usedAssets(groups[i]));
-        const cv = await rasterize(sheetSvg(groups[i], pw, ph, sheetW, css), cw, ch, strict);
-        const bytes = await canvasJpeg(cv);
-        shots.push({ bytes, w: cw, h: ch });
-        cv.width = cv.height = 0;
-        if (i === 0 || i === groups.length - 1 || i % 3 === 0) showPrev(bytes);
-      }
-      expProgress(groups.length, groups.length, "Merakit file…");
+      const { shots, land } = await captureSheets(strict);
+      expProgress(shots.length, shots.length, "Merakit file…");
       await wait(30);
       const base = DESIGN + (land ? "-lanskap" : "-potret");
       if (kind === "pdf") {
@@ -723,7 +770,7 @@
     if (!window.open(openUrl, "_blank")) location.href = openUrl;
   }
 
-  $("#b-pdf").addEventListener("click", () => { expOut = null; $("#exp-save").hidden = false; expInfo(); setStage("choose"); showLayer(expMenu); $("[data-make]", expMenu).focus({ preventScroll: true }); });
+  $("#b-pdf").addEventListener("click", () => { $("#export-title").textContent = "Unduh template"; expOut = null; $("#exp-save").hidden = false; expInfo(); setStage("choose"); showLayer(expMenu); $("[data-make]", expMenu).focus({ preventScroll: true }); });
   expMenu.addEventListener("click", e => {
     if (e.target === expMenu || e.target.closest("[data-cancel]")) { if (expBusy) { expCancel = true; return; } hideLayer(expMenu); return; }
     const mk = e.target.closest("[data-make]"); if (mk && !expBusy) { runExport(mk.dataset.make, false); return; }
