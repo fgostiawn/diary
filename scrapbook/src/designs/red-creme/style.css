@@ -205,9 +205,8 @@
 
 /* batang binder logam; cincin melingkari batang tepat di tengahnya */
 .rc-rings{position:absolute;left:0;right:0;top:59.5cqw;height:8cqw;z-index:5;
-  background:
-    linear-gradient(90deg,rgba(255,255,255,0) 12%,rgba(255,255,255,.22) 18%,rgba(255,255,255,0) 26%,rgba(255,255,255,0) 58%,rgba(255,255,255,.2) 66%,rgba(255,255,255,0) 74%),
-    linear-gradient(180deg,#4e5764 0%,#aab3bf 5%,#fdfefe 15%,#e0e6ed 26%,#a2acb9 44%,#5f6978 58%,#7d8897 66%,#c9d1db 80%,#eef1f5 90%,#9aa4b1 96%,#566070 100%);
+  /* gambar jadi (bukan gradasi CSS berlapis): WebKit salah menggambar gradasi transparan saat dicetak */
+  background:url("asset:rod.jpg") center/100% 100% no-repeat,#aab3bf;
   box-shadow:0 .4cqw 0 rgba(28,38,58,.45),0 1.6cqw 1.8cqw rgba(10,20,40,.4)}
 .rc-ringset,.rc-ringfront{position:absolute;left:0;right:0;top:59.5cqw;height:0;pointer-events:none}
 .rc-ringset{z-index:4}

@@ -270,6 +270,16 @@ body.ready .pager{animation:pager-in .85s .4s var(--spring) both}
    Mode aman: lembar diperkecil (zoom) dan ditengahkan supaya satu lembar = satu halaman. */
 /* "zoom" membuat satuan cqw menyusut dua kali di WebKit, jadi lembar diperkecil dengan transform di dalam pembungkus
    yang ukurannya sudah disesuaikan (agar tata letak halaman tetap tahu ukuran akhirnya). */
+#print-images{display:none}
+@media print{
+  html.print-images .book{display:none!important}
+  html.print-images #print-images{display:block}
+  #print-images .pimg{margin:0 auto;overflow:hidden;break-after:page;page-break-after:always;width:calc(var(--sw) * var(--print-zoom,.8));height:calc(var(--sh) * var(--print-zoom,.8))}
+  #print-images .pimg:last-child{break-after:auto;page-break-after:auto}
+  #print-images .pimg.port{--sw:210mm;--sh:296.6mm}
+  #print-images .pimg.land{--sw:297mm;--sh:209.6mm}
+  #print-images img{display:block;width:100%;height:100%}
+}
 @media print{
   html.safe-print .sheet-wrap{width:calc(var(--sw) * var(--print-zoom,.8));height:calc(var(--sh) * var(--print-zoom,.8));margin:0 auto;overflow:hidden;break-after:page;page-break-after:always}
   html.safe-print .sheet-wrap:last-child{break-after:auto;page-break-after:auto}
