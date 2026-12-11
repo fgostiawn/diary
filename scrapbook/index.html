@@ -176,6 +176,12 @@ html.intro:not(.menu-go) .wrap *{animation-play-state:paused!important}
 /* Daftar desain. Desain baru: buat src/designs/<id>/, jalankan build.py, buat pratinjau di preview/<id>.jpg (naikkan angka ?v= di bawah agar cache browser diperbarui), lalu tambahkan satu entri di sini. */
 const DESIGNS = [
   {
+    id: "blue-zine", title: "Blue Zine", pages: 26, paper: "A4 potret",
+    cats: ["Anniversary", "Zine"],
+    desc: "Zine biru dan putih bergaya vintage: sampul bertekstur, About Us, surat, kolase foto, FAQ, kuis, soundtrack, 10 terima kasih, timeline, dan catatan. 26 halaman dengan bingkai foto kosong.",
+    colors: ["#1b2f5e", "#2f5fa8", "#8fb4e3", "#f7f9fd"]
+  },
+  {
     id: "red-creme", title: "Blue Bloom", pages: 24, paper: "A4 potret",
     cats: ["Anniversary", "Moodboard"],
     desc: "Biru dan putih dengan latar bunga biru, aksen emas sampanye: 24 halaman berisi kalender, kolase hati, kuis, bucket list, photobooth, playlist, dan moodboard.",
@@ -188,7 +194,7 @@ const DESIGNS = [
     colors: ["#6b1a17", "#4b2f20", "#f4ecdd", "#2f6c9f"]
   }
 ];
-const PREVIEW_V = 7;
+const PREVIEW_V = 8;
 
 const grid = document.getElementById("grid");
 const filters = document.getElementById("filters");

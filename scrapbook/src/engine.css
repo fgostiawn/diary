@@ -80,6 +80,8 @@ body.framed [data-top-only]{display:none}
 .sheet{position:relative;display:grid;max-width:100%;background:#fff;box-shadow:0 20px 44px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)}
 .sheet.land{grid-template-columns:1fr 1fr;width:min(1100px,100%)}
 .sheet.port{grid-template-columns:1fr;width:min(600px,100%)}
+.sheet.land.solo-right>.page{grid-column:2}
+.sheet.land.solo-left>.page{grid-column:1}
 .sheet.land::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:5%;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(0,0,0,.16) 50%,transparent);pointer-events:none;z-index:5}
 
 /* ---------- page base (all inner sizes in cqw: 100cqw = lebar halaman, tinggi = 141.42cqw) ---------- */

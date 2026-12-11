@@ -127,8 +127,13 @@
   function layout() {
     const m = state.mode;
     const groups = [];
-    if (m === "land") for (let i = 0; i < pages.length; i += 2) groups.push(pages.slice(i, i + 2));
-    else pages.forEach(p => groups.push([p]));
+    /* lanskap: dua halaman per lembar. Halaman bertanda data-solo (mis. sampul) berdiri sendiri; "right" = di sisi kanan lembar, "left" = di sisi kiri */
+    if (m === "land") {
+      for (let i = 0; i < pages.length; i++) {
+        const a = pages[i], b = pages[i + 1];
+        if (!a.dataset.solo && b && !b.dataset.solo) { groups.push([a, b]); i++; } else groups.push([a]);
+      }
+    } else pages.forEach(p => groups.push([p]));
     const frag = document.createDocumentFragment();
     groups.forEach(g => {
       const wrap = document.createElement("div"); wrap.className = "sheet-wrap " + m;
@@ -137,7 +142,7 @@
       const n = document.createElement("span"); n.className = "lab-n"; n.textContent = "hal. " + nums.join(" & ");
       const t = document.createElement("span"); t.className = "lab-t"; t.textContent = g.map(p => p.dataset.label).join(" · ");
       lab.append(n, t);
-      const sheet = document.createElement("div"); sheet.className = "sheet " + m;
+      const sheet = document.createElement("div"); sheet.className = "sheet " + m + (g.length === 1 && m === "land" ? " solo-" + (g[0].dataset.solo || "left") : "");
       g.forEach(p => sheet.append(p));
       wrap.append(lab, sheet); frag.append(wrap);
     });
