@@ -94,6 +94,8 @@ body.framed [data-top-only]{display:none}
 .sheet{position:relative;display:grid;max-width:100%;background:#fff;box-shadow:0 20px 44px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)}
 .sheet.land{grid-template-columns:1fr 1fr;width:min(1100px,100%)}
 .sheet.port{grid-template-columns:1fr;width:min(600px,100%)}
+.sheet.land.solo-right>.page{grid-column:2}
+.sheet.land.solo-left>.page{grid-column:1}
 .sheet.land::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:5%;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(0,0,0,.16) 50%,transparent);pointer-events:none;z-index:5}
 
 /* ---------- page base (all inner sizes in cqw: 100cqw = lebar halaman, tinggi = 141.42cqw) ---------- */
@@ -1175,8 +1177,13 @@ a thing *I'm grateful for*</p>
   function layout() {
     const m = state.mode;
     const groups = [];
-    if (m === "land") for (let i = 0; i < pages.length; i += 2) groups.push(pages.slice(i, i + 2));
-    else pages.forEach(p => groups.push([p]));
+    /* lanskap: dua halaman per lembar. Halaman bertanda data-solo (mis. sampul) berdiri sendiri; "right" = di sisi kanan lembar, "left" = di sisi kiri */
+    if (m === "land") {
+      for (let i = 0; i < pages.length; i++) {
+        const a = pages[i], b = pages[i + 1];
+        if (!a.dataset.solo && b && !b.dataset.solo) { groups.push([a, b]); i++; } else groups.push([a]);
+      }
+    } else pages.forEach(p => groups.push([p]));
     const frag = document.createDocumentFragment();
     groups.forEach(g => {
       const wrap = document.createElement("div"); wrap.className = "sheet-wrap " + m;
@@ -1185,7 +1192,7 @@ a thing *I'm grateful for*</p>
       const n = document.createElement("span"); n.className = "lab-n"; n.textContent = "hal. " + nums.join(" & ");
       const t = document.createElement("span"); t.className = "lab-t"; t.textContent = g.map(p => p.dataset.label).join(" · ");
       lab.append(n, t);
-      const sheet = document.createElement("div"); sheet.className = "sheet " + m;
+      const sheet = document.createElement("div"); sheet.className = "sheet " + m + (g.length === 1 && m === "land" ? " solo-" + (g[0].dataset.solo || "left") : "");
       g.forEach(p => sheet.append(p));
       wrap.append(lab, sheet); frag.append(wrap);
     });
