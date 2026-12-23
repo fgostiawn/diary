@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Pita, pemutar musik</title>
-<meta name="claude:search" content="Pemutar musik offline bergaya kaset pita. Orang memasukkan lagu dari perangkatnya, menyusun mixtape, mengatur equalizer dan efek suara, melihat lirik yang berjalan, dan menonton visualizer. Tampilannya kaset beranimasi dengan gulungan yang berputar di atas warna polos yang berganti tiap lagu. Nama lain: offline music player, cassette player, MP3 player.">
+<meta name="claude:search" content="Pemutar musik offline bergaya kaset pita. Orang memasukkan lagu dari perangkatnya, menyusun mixtape, mengatur equalizer dan efek suara, melihat lirik yang berjalan, dan menonton visualizer. Tampilannya minimalis netral dengan kaset 3D yang bisa digeser, dibalik, dan diputar gulungannya, serta pita yang melayang mengikuti musik. Nama lain: offline music player, cassette player, MP3 player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Pemutar musik kaset yang jalan tanpa internet.">
-<meta name="theme-color" content="#f5b81c">
+<meta name="theme-color" content="#f1f0ef">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pita">
 <link rel="manifest" href="manifest.webmanifest">
@@ -18,8 +18,8 @@
 <svg hidden aria-hidden="true"><defs>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/></symbol>
-<symbol id="i-next" viewBox="0 0 24 24"><path d="M4 5v14l8-7zM12 5v14l8-7z"/></symbol>
-<symbol id="i-prev" viewBox="0 0 24 24"><path d="M20 5v14l-8-7zM12 5v14l-8-7z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5v14l11-7zM17 5h2.200v14H17z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 5v14L8 12zM4.800 5H7v14H4.800z"/></symbol>
 <symbol id="i-shuffle" viewBox="0 0 24 24"><path class="l" d="M3 7h3.5l9 10H21M3 17h3.5l2.7-3M12.800 9.500 15.500 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
 <symbol id="i-repeat" viewBox="0 0 24 24"><path class="l" d="M4 11V9a3 3 0 0 1 3-3h13M17 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H4M7 21l-3-3 3-3"/></symbol>
 <symbol id="i-heart" viewBox="0 0 24 24"><path class="l" d="M12 20C5 15.500 3 12 3 8.800A4.600 4.600 0 0 1 12 7a4.600 4.600 0 0 1 9 1.800c0 3.200-2 6.700-9 11.200z"/></symbol>
@@ -35,38 +35,41 @@
 <symbol id="i-lyric" viewBox="0 0 24 24"><path class="l" d="M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5"/></symbol>
 <symbol id="i-eq" viewBox="0 0 24 24"><path class="l" d="M6 3v7M6 14v7M12 3v3M12 10v11M18 3v10M18 17v4M3.500 12h5M9.500 8h5M15.500 15h5"/></symbol>
 <symbol id="i-up" viewBox="0 0 24 24"><path class="l" d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-flip" viewBox="0 0 24 24"><path class="l" d="M4 12a8 8 0 0 1 14-5.300L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.300L4 15M4 20v-5h5"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path class="l" d="M6 6l12 12M18 6 6 18"/></symbol>
 </defs></svg>
 
-<div id="ground" aria-hidden="true"></div>
-
 <main id="player">
-  <canvas id="viz" aria-hidden="true"></canvas>
+  <canvas id="stage3d" aria-hidden="true"></canvas>
   <header>
     <b class="brand">Pita</b>
     <button class="addb" data-act="add"><svg><use href="#i-plus"/></svg>Tambah lagu</button>
     <button class="ico" data-act="stage" aria-label="Mode panggung" title="Mode panggung (F)"><svg><use href="#i-stage"/></svg></button>
   </header>
-  <div id="bay"><div id="cas" role="img" aria-label="Kaset"></div></div>
-  <div class="now">
-    <div><h1 id="title">Pita</h1><p id="artist">Pilih lagu untuk mulai</p></div>
-    <button class="ico" id="fav" data-act="fav" aria-label="Favorit" aria-pressed="false"><svg><use href="#i-heart"/></svg></button>
-  </div>
-  <div class="seek">
-    <div class="wave"><canvas id="wave" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu"></div>
-    <div class="times"><span id="t0">0:00</span><span id="abinfo"></span><span id="t1">0:00</span></div>
-  </div>
-  <div class="keys">
-    <button data-act="shuffle" id="shuffle" aria-label="Acak" aria-pressed="false" title="Acak (S)"><svg><use href="#i-shuffle"/></svg></button>
-    <button data-act="prev" aria-label="Sebelumnya"><svg><use href="#i-prev"/></svg></button>
-    <button data-act="toggle" id="play" class="big" aria-label="Putar"><svg><use href="#i-play"/></svg></button>
-    <button data-act="next" aria-label="Berikutnya"><svg><use href="#i-next"/></svg></button>
-    <button data-act="repeat" id="repeat" aria-label="Ulangi: mati" title="Ulangi (R)"><svg><use href="#i-repeat"/></svg><i></i></button>
-  </div>
-  <div class="chips">
-    <button data-act="ab" id="ab"><svg><use href="#i-ab"/></svg><span>Ulang A–B</span></button>
-    <button data-act="sleep" id="sleep"><svg><use href="#i-moon"/></svg><span>Timer tidur</span></button>
-    <button data-act="viz" id="vizb"><svg><use href="#i-viz"/></svg><span>Batang</span></button>
+  <div id="bay" role="img" aria-label="Kaset"><div id="flat"></div></div>
+  <div class="deck">
+    <p id="line" aria-hidden="true"></p>
+    <div class="now">
+      <div><h1 id="title">Pita</h1><p id="artist">Pilih lagu untuk mulai</p></div>
+      <button class="ico" id="fav" data-act="fav" aria-label="Favorit" aria-pressed="false"><svg><use href="#i-heart"/></svg></button>
+    </div>
+    <div class="seek">
+      <div class="wave"><canvas id="wave" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu"></div>
+      <div class="times"><span id="t0">0:00</span><span id="abinfo"></span><span id="t1">0:00</span></div>
+    </div>
+    <div class="keys">
+      <button data-act="shuffle" id="shuffle" aria-label="Acak" aria-pressed="false" title="Acak (S)"><svg><use href="#i-shuffle"/></svg></button>
+      <button data-act="prev" aria-label="Sebelumnya"><svg><use href="#i-prev"/></svg></button>
+      <button data-act="toggle" id="play" class="big" aria-label="Putar"><svg><use href="#i-play"/></svg></button>
+      <button data-act="next" aria-label="Berikutnya"><svg><use href="#i-next"/></svg></button>
+      <button data-act="repeat" id="repeat" aria-label="Ulangi: mati" title="Ulangi (R)"><svg><use href="#i-repeat"/></svg><i></i></button>
+    </div>
+    <div class="chips">
+      <button data-act="ab" id="ab" title="Ulang bagian A sampai B"><svg><use href="#i-ab"/></svg><span>A–B</span></button>
+      <button data-act="sleep" id="sleep" title="Timer tidur"><svg><use href="#i-moon"/></svg><span>Tidur</span></button>
+      <button data-act="viz" id="vizb" title="Ganti latar bergerak (V)"><svg><use href="#i-viz"/></svg><span>Pita</span></button>
+      <button data-act="flip" id="flip" title="Balik kaset (B)"><svg><use href="#i-flip"/></svg><span>Balik</span></button>
+    </div>
   </div>
 </main>
 
@@ -105,7 +108,7 @@
     <div class="scroll" id="presets"></div>
     <div id="eq"></div>
     <div id="knobs"></div>
-    <details><summary>Pintasan keyboard</summary><p><kbd>Spasi</kbd> putar/jeda, <kbd>←</kbd> <kbd>→</kbd> mundur/maju 5 detik, <kbd>N</kbd> <kbd>P</kbd> ganti lagu, <kbd>↑</kbd> <kbd>↓</kbd> volume, <kbd>S</kbd> acak, <kbd>R</kbd> ulangi, <kbd>L</kbd> favorit, <kbd>V</kbd> visual, <kbd>F</kbd> panggung.</p></details>
+    <details><summary>Pintasan keyboard</summary><p><kbd>Spasi</kbd> putar/jeda, <kbd>←</kbd> <kbd>→</kbd> mundur/maju 5 detik, <kbd>N</kbd> <kbd>P</kbd> ganti lagu, <kbd>↑</kbd> <kbd>↓</kbd> volume, <kbd>S</kbd> acak, <kbd>R</kbd> ulangi, <kbd>L</kbd> favorit, <kbd>V</kbd> latar, <kbd>B</kbd> balik kaset, <kbd>F</kbd> panggung.</p></details>
     <details><summary>Memasang di HP</summary><p>Android: buka menu titik tiga di Chrome, lalu pilih “Tambahkan ke layar utama”. iPhone: di Safari ketuk Bagikan, lalu “Tambah ke Layar Utama”. Setelah dibuka sekali, Pita jalan tanpa internet. Lagu disimpan hanya di perangkat ini.</p></details>
   </section>
 </div>
@@ -119,5 +122,6 @@
 <script src="demo.js"></script>
 <script src="audio.js"></script>
 <script src="app.js"></script>
+<script type="module" src="scene.js"></script>
 </body>
 </html>

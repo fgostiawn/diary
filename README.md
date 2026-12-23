@@ -22,11 +22,12 @@ View your app in AI Studio: https://ai.studio/apps/67190f27-898e-4e3e-bcc3-18a1a
 
 ## Pita (pemutar musik offline)
 
-Pemutar musik bergaya kaset di `scrapbook/musik/`, terbuka di alamat `/musik/`. Tanpa framework dan tanpa langkah build.
+Pemutar musik minimalis dengan kaset 3D di `scrapbook/musik/`, terbuka di alamat `/musik/`. Tanpa framework dan tanpa langkah build.
 
 - Lagu dari perangkat (MP3, M4A, FLAC, WAV, OGG, tergantung dukungan browser) disimpan di IndexedDB browser dan tidak diunggah ke mana pun. Berkas `.lrc` yang namanya sama dengan lagu otomatis jadi liriknya.
 - Setelah dibuka sekali lewat HTTPS (atau `localhost`), service worker membuatnya jalan tanpa internet dan bisa dipasang ke layar utama. Membuka `index.html` langsung dari folder tidak cukup: lagu bawaan dan mode offline butuh server.
 - **Setiap kali mengubah berkas di `musik/`, naikkan `VERSI` di `sw.js`**, kalau tidak perangkat tetap memakai versi lama.
+- Tampilan 3D (`scene.js`) memakai Three.js r170 yang disimpan di `lib/`, jadi tidak perlu internet. Tanpa WebGL, pemutar tetap jalan dengan gambar datar.
 - Berkas: `app.js` (tampilan dan antrean), `audio.js` (crossfade, equalizer, efek), `tags.js` (info lagu), `demo.js` (daftar lagu bawaan). Lagu bawaan dirakit ulang dengan `node scrapbook/src/musik/buat-lagu.js`.
 
 ## Zine Kita (scrapbook digital)

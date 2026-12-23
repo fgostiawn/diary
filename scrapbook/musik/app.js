@@ -38,74 +38,22 @@ const lib = new Map();
 const cur = () => lib.get(st.queue[st.pos]);
 
 /* ---------- Kaset ---------- */
-// [latar, bayangan visualizer, tinta, badan kaset, label, 3 garis]
-const PAL = [
-  ['#f5b81c', '#e8a205', '#1c1708', '#2a2622', '#fffdf5', '#d9361e', '#f07b1d', '#1f6f78'],
-  ['#2350d0', '#1b41b2', '#ffffff', '#e9e6df', '#ffffff', '#ffd23e', '#ff6b4a', '#2350d0'],
-  ['#c0301c', '#a42513', '#ffffff', '#23201f', '#ffffff', '#c0301c', '#f5b81c', '#23201f'],
-  ['#f59bbb', '#ee82a8', '#2b0d1a', '#ffffff', '#ffe45c', '#e2357a', '#2b0d1a', '#1aa39a'],
-  ['#0d6a62', '#0a5851', '#ffffff', '#f3b229', '#ffffff', '#0d6a62', '#e4572e', '#2a2622'],
-  ['#7cc7ee', '#5fb5e3', '#08202e', '#ef4530', '#ffffff', '#ef4530', '#08202e', '#ffd23e'],
-  ['#52285f', '#431f4f', '#ffffff', '#f7c8d6', '#ffffff', '#ef4530', '#f5b81c', '#52285f']
-];
-const pal = t => PAL[(t?.pal ?? 0) % PAL.length];
+// Satu-satunya warna di layar berasal dari kaset. Lagu bersampul memakai warna sampulnya.
+const PAL = ['#e2572f', '#2f56d6', '#2c2d31', '#e59ab3', '#2f7d64', '#8cc0da', '#e8bf52'];
+const tint = t => t?.tint || PAL[(t?.pal ?? 0) % PAL.length];
 const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
-const teeth = (x, y, r) => `<g class="h" transform="translate(${x} ${y})"><circle r="${r}" fill="#fff"/>${[0, 60, 120, 180, 240, 300].map(a => `<rect x="-2.200" y="${-r}" width="4.400" height="${r * .36}" fill="#1a1919" transform="rotate(${a})"/>`).join('')}<circle r="${r * .4}" fill="#1a1919"/></g>`;
-
-function miniTape(t) {
-  const p = pal(t);
-  const hub = x => `<g class="h"><circle cx="${x}" cy="27" r="6" fill="#fff"/><path d="M${x} 21v12M${x - 5.2} 24l10.400 6M${x - 5.2} 30l10.400-6" stroke="#1a1919" stroke-width="1.500"/></g>`;
-  return `<svg class="mc" viewBox="0 0 80 51" aria-hidden="true"><rect width="80" height="51" rx="5" fill="${p[3]}"/><rect width="80" height="51" rx="5" fill="none" stroke="#000" stroke-opacity=".2"/><rect x="5" y="4" width="70" height="35" rx="2.500" fill="${p[4]}"/>${[5, 6, 7].map((c, i) => `<rect x="5" y="${17 + i * 6.7}" width="70" height="6.700" fill="${p[c]}"/>`).join('')}<rect x="19" y="18.500" width="42" height="17" rx="8.500" fill="#1a1919"/>${hub(29)}${hub(51)}<path d="M19 51l2.500-8h37l2.500 8z" fill="#000" fill-opacity=".22"/></svg>`;
+const thumb = t => t.cover ? `<span class="th"><img src="${esc(t.cover)}" alt="" loading="lazy"></span>` : `<span class="th" style="background:${esc(tint(t))}"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="12" width="34" height="20" rx="2.5" fill="#f5f4f1"/><rect x="14" y="19" width="20" height="8" rx="2" fill="#2b2320"/><circle cx="19" cy="23" r="2.300" fill="#f5f4f1"/><circle cx="29" cy="23" r="2.300" fill="#f5f4f1"/><path d="M15 41l1.500-5h15l1.500 5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.300"/></svg></span>`;
+function syncScene(dir = 1) {
+  const t = cur(), root = document.documentElement; root.style.setProperty('--tint', tint(t));
+  const m = document.querySelector('meta[name=theme-color]'); m.content = getComputedStyle(document.body).backgroundColor;
+  $('#flat').innerHTML = t ? thumb(t) : ''; $('#bay').setAttribute('aria-label', t ? `Kaset ${t.title}` : 'Kaset');
+  if (!window.Scene || !t) return;
+  const seen = {}, list = [], add = (pos, slot) => { const x = lib.get(st.queue[pos]); if (!x) return; const n = seen[x.id] = (seen[x.id] || 0) + 1;
+    list.push({ key: x.id + (n > 1 ? '#' + n : ''), slot, title: x.title, artist: name(x), album: x.album, tint: tint(x), cover: x.cover, note: `${name(x)}, ${fmt(x.dur)}` }); };
+  add(st.pos, 0); if (st.pos > 0) add(st.pos - 1, -1); const n = nextPos(); if (n >= 0 && n !== st.pos) add(n, 1);
+  Scene.show(list, dir);
 }
-function tape(t) {
-  const p = pal(t), x = t.cover ? 98 : 40;
-  return `<svg viewBox="0 0 400 252" aria-hidden="true">
-  <defs><clipPath id="cw-${t.id}"><rect x="96" y="102" width="208" height="62" rx="8"/></clipPath><clipPath id="cl-${t.id}"><rect x="24" y="18" width="352" height="166" rx="9"/></clipPath></defs>
-  <rect x="8" y="14" width="400" height="252" rx="17" fill="#000" fill-opacity=".28"/>
-  <rect width="400" height="252" rx="17" fill="${p[3]}"/><path d="M17 1.500H383A15.500 15.500 0 0 1 398.500 17V26A15.500 15.500 0 0 0 383 10H17A15.500 15.500 0 0 0 1.500 26V17A15.500 15.500 0 0 1 17 1.500z" fill="#fff" fill-opacity=".28"/>
-  <rect x="1" y="1" width="398" height="250" rx="16" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2"/>
-  <g clip-path="url(#cl-${t.id})"><rect x="24" y="18" width="352" height="166" fill="${p[4]}"/>${[5, 6, 7].map((c, i) => `<rect x="24" y="${95 + i * 30}" width="352" height="30" fill="${p[c]}"/>`).join('')}
-  <path d="M${x} 61H360M${x} 86H360" stroke="#1a1919" stroke-opacity=".3" stroke-width="1.200"/>${t.cover ? `<image href="${esc(t.cover)}" x="34" y="27" width="54" height="60" preserveAspectRatio="xMidYMid slice"/>` : ''}</g>
-  <g font-family="'Gochi Hand',cursive" fill="#1a1919"><text class="tt" x="${x + 4}" y="54" font-size="31"></text><text class="ta" x="${x + 4}" y="81" font-size="20"></text><text x="46" y="148" font-size="44" fill="#fff" stroke="#1a1919" stroke-width="7" paint-order="stroke" stroke-linejoin="round">A</text></g>
-  <rect x="96" y="102" width="208" height="62" rx="8" fill="#1d1a19"/>
-  <g clip-path="url(#cw-${t.id})"><circle class="pl" cx="138" cy="133" r="50" fill="#5b3526"/><circle class="pl2" cx="138" cy="133" r="44" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="2"/><circle class="pr" cx="262" cy="133" r="24" fill="#5b3526"/><circle class="pr2" cx="262" cy="133" r="20" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="2"/></g>
-  ${teeth(138, 133, 18)}${teeth(262, 133, 18)}
-  <path d="M104 102h38l-28 62H104a8 8 0 0 1-8-8v-46a8 8 0 0 1 8-8zM156 102h12l-28 62h-12z" fill="#fff" fill-opacity=".13"/>
-  <path d="M84 252 97 200H303L316 252z" fill="#000" fill-opacity=".16"/><path d="M97 200H303" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
-  <g fill="#000" fill-opacity=".55"><circle cx="126" cy="230" r="8"/><circle cx="274" cy="230" r="8"/><rect x="163" y="225" width="12" height="12" rx="2"/><rect x="225" y="225" width="12" height="12" rx="2"/></g>
-  ${[[13, 13], [387, 13], [13, 239], [387, 239], [200, 212]].map(([a, b], i) => `<g transform="translate(${a} ${b}) rotate(${i * 37})"><circle r="6" fill="#b9b4ad"/><path d="M-4 0H4M0-4V4" stroke="#3a3633" stroke-width="1.600"/></g>`).join('')}</svg>`;
-}
-function fitText(el, s, max) {
-  el.textContent = s; let k = s.length;
-  while (k > 1 && el.getComputedTextLength() > max) el.textContent = s.slice(0, --k).trimEnd() + '…';
-}
-const cas = $('#cas'); let parts = null, casId = null, swapN = 0;
-function mountTape(t) {
-  cas.innerHTML = tape(t); casId = t.id;
-  const w = (t.cover ? 254 : 312);
-  fitText(cas.querySelector('.tt'), t.title, w); fitText(cas.querySelector('.ta'), t.artist || '', w);
-  const q = s => cas.querySelector(s);
-  parts = { l: [q('.pl'), q('.pl2')], r: [q('.pr'), q('.pr2')], h: [...cas.querySelectorAll('.h')], a: [0, 0] };
-  cas.setAttribute('aria-label', `Kaset ${t.title}`);
-}
-// Kaset lama keluar, latar menyapu ke warna baru, kaset baru jatuh ke dek.
-async function swapTape(t, dir) {
-  const n = ++swapN, p = pal(t), root = document.documentElement.style, gr = $('#ground');
-  const paint = () => { root.setProperty('--g', p[0]); root.setProperty('--gs', p[1]); root.setProperty('--gi', p[2]); root.setProperty('--hot', p[0] === '#c0301c' ? '#1a1919' : '#d9361e'); document.querySelector('meta[name=theme-color]').content = p[0]; drawWave(); };
-  gr.replaceChildren(gr.lastElementChild ?? '');
-  const quiet = calm.matches || !casId || document.hidden;
-  if (quiet) { gr.replaceChildren(); paint(); mountTape(t); return; }
-  if (casId === t.id) { paint(); mountTape(t); return; }
-  const x = drag.x; drag.x = 0;
-  await cas.animate([{ transform: `translateX(${x}px)` }, { transform: `translate(${-dir * 130}%,-12%) rotate(${-dir * 16}deg)` }], { duration: 230, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' }).finished.catch(() => {});
-  if (n !== swapN) return;
-  const w = document.createElement('i'); w.style.background = p[0]; gr.append(w);
-  const cx = dir > 0 ? '100%' : '0%';
-  w.animate([{ clipPath: `circle(0 at ${cx} 45%)` }, { clipPath: `circle(150% at ${cx} 45%)` }], { duration: 620, easing: 'cubic-bezier(.3,0,.2,1)' }).finished.then(() => { if (n === swapN) gr.replaceChildren(); }, () => {});
-  paint(); mountTape(t);
-  cas.getAnimations().forEach(a => a.cancel());
-  cas.animate([{ transform: `translate(${dir * 120}%,-20%) rotate(${dir * 20}deg)` }, { transform: 'translate(0,3%) rotate(-1.500deg)', offset: .62, easing: 'ease-in-out' }, { transform: 'translate(0,-1%) rotate(.5deg)', offset: .82 }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.2,.8,.3,1)' });
-}
+addEventListener('scene', () => { if (window.Scene) Scene.mode(st.viz); syncScene(); });
 
 /* ---------- Pemutaran ---------- */
 const demoJobs = new Map();
@@ -119,7 +67,7 @@ let token = 0, ab = { a: null, b: null }, counted = false, fails = 0, loading = 
 async function go(pos, { play = true, dir = 1, fade = .25, at = 0 } = {}) {
   const t = lib.get(st.queue[pos]); if (!t) return;
   const tk = ++token; st.pos = pos; ab = { a: null, b: null }; counted = false; loading = true; seekTo = null;
-  showNow(); swapTape(t, dir); renderQueue(); markCurrent();
+  showNow(); syncScene(dir); renderQueue(); markCurrent();
   try {
     const b = await blobOf(t); if (tk !== token) return;
     loading = false; await Deck.load(b, { play, fade, at });
@@ -174,7 +122,7 @@ const loopAB = () => { if (ab.b != null && (Deck.time >= ab.b || Deck.time < ab.
 Deck.on.state = () => {
   const p = Deck.playing; document.body.classList.toggle('playing', p);
   for (const b of [$('#play'), $('#miniplay')]) { b.querySelector('use').setAttribute('href', p ? '#i-pause' : '#i-play'); b.setAttribute('aria-label', p ? 'Jeda' : 'Putar'); }
-  $('#play').setAttribute('aria-pressed', p);
+  
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = p ? 'playing' : 'paused';
   position();
 };
@@ -182,11 +130,11 @@ function position() { try { if (Deck.dur) navigator.mediaSession?.setPositionSta
 if ('mediaSession' in navigator) for (const [k, f] of Object.entries({ play: toggle, pause: toggle, nexttrack: () => next(), previoustrack: prev, seekto: e => { Deck.time = e.seekTime; position(); }, seekbackward: () => { Deck.time -= 10; }, seekforward: () => { Deck.time += 10; } })) { try { navigator.mediaSession.setActionHandler(k, f); } catch { /* aksi tak dikenal */ } }
 
 function showNow() {
-  const t = cur(); if (!t) { $('#title').textContent = 'Pita'; $('#artist').textContent = 'Pilih lagu untuk mulai'; $('#mini').hidden = true; return; }
+  $('#flip').classList.remove('on'); const t = cur(); if (!t) { $('#title').textContent = 'Pita'; $('#artist').textContent = 'Pilih lagu untuk mulai'; $('#mini').hidden = true; return; }
   $('#mini').hidden = false;
   $('#title').textContent = $('#mt').textContent = t.title;
   $('#artist').textContent = [t.artist, t.album].filter(Boolean).join(', ') || 'Artis tidak diketahui'; $('#ma').textContent = t.artist || 'Artis tidak diketahui';
-  $('#minicas').innerHTML = miniTape(t); $('#fav').setAttribute('aria-pressed', !!t.fav);
+  $('#minicas').innerHTML = thumb(t); $('#fav').setAttribute('aria-pressed', !!t.fav);
   document.title = `${t.title}, Pita`;
   $('#shuffle').setAttribute('aria-pressed', st.shuffle);
   renderLyrics(); showAB();
@@ -197,7 +145,7 @@ function showRepeat() {
   b.setAttribute('aria-label', 'Ulangi: ' + { off: 'mati', all: 'semua', one: 'satu lagu' }[st.repeat]);
 }
 function showAB() {
-  const s = ab.a == null ? 'Ulang A–B' : ab.b == null ? 'Tandai B' : 'Lepas A–B';
+  const s = ab.a == null ? 'A–B' : ab.b == null ? 'Tandai B' : 'Lepas A–B';
   $('#ab span').textContent = s; $('#ab').classList.toggle('on', ab.a != null);
   $('#abinfo').textContent = ab.a == null ? '' : `A ${fmt(ab.a)}` + (ab.b == null ? '' : `, B ${fmt(ab.b)}`); drawWave();
 }
@@ -211,7 +159,7 @@ function setSleep(v) {
 function tickSleep() {
   const left = sleep.at - Date.now(), b = $('#sleep');
   b.classList.toggle('on', !!sleep.mode);
-  b.lastElementChild.textContent = !sleep.mode ? 'Timer tidur' : sleep.mode === 'end' ? 'Akhir lagu' : fmt(left / 1000);
+  b.lastElementChild.textContent = !sleep.mode ? 'Tidur' : sleep.mode === 'end' ? 'Akhir lagu' : fmt(left / 1000);
   if (sleep.mode === 'time' && left <= 12000) { sleep.mode = 'fading'; Deck.fadeOut(Math.max(.1, left / 1000)); }
   if (sleep.mode === 'fading' && left <= 0) { Deck.pause(); sleep = { mode: null }; Deck.fadeReset(); tickSleep(); }
 }
@@ -239,24 +187,22 @@ let seekTo = null, lastWave = '';
 const frac = () => loading ? 0 : Deck.dur ? (seekTo ?? Deck.time) / Deck.dur : cur()?.dur ? Math.min(1, st.time / cur().dur) : 0;
 function drawWave() {
   const [c, w, h] = canvas($('#wave')); if (!w) return;
-  const t = cur(), ink = pal(t)[2], n = Math.max(20, Math.floor(w / 6)), f = frac(), D = Deck.dur || t?.dur || 1;
+  const t = cur(), ink = getComputedStyle($('#wave')).color, n = Math.max(20, Math.floor(w / 5)), f = frac(), D = Deck.dur || t?.dur || 1;
   c.fillStyle = ink;
   for (let i = 0; i < n; i++) {
-    const v = t?.peaks ? t.peaks[Math.floor(i / n * t.peaks.length)] / 100 : .12, bh = Math.max(3, v * (h - 6));
-    c.globalAlpha = (i + .5) / n <= f ? 1 : .36; c.fillRect(i * (w / n), (h - bh) / 2, w / n - 2.5, bh);
+    const v = t?.peaks ? t.peaks[Math.floor(i / n * t.peaks.length)] / 100 : .12, bh = Math.max(3, v * (h - 4));
+    c.globalAlpha = (i + .5) / n <= f ? 1 : .22; c.beginPath(); c.roundRect(i * (w / n) + 1, (h - bh) / 2, 2, bh, 1); c.fill();
   }
-  c.globalAlpha = 1; c.fillRect(Math.max(0, f * w - 1.5), 0, 3, h);
+  c.globalAlpha = 1;
   for (const x of [ab.a, ab.b]) if (x != null) { const px = x / D * w; c.beginPath(); c.moveTo(px - 6, 0); c.lineTo(px + 6, 0); c.lineTo(px, 10); c.fill(); c.fillRect(px - 1, 0, 2, h); }
 }
 
-/* ---------- Visualizer & putaran kaset ---------- */
-const VIZ = ['Batang', 'Gelombang', 'Cincin', 'Raster', 'Tanpa visual'], B = 40, lv = new Float32Array(B);
-let fd, td, bass = 0, idle = 0;
+/* ---------- Spektrum, bingkai, dan sentuhan ---------- */
+const VIZ = ['Pita', 'Medan', 'Tenang'], B = 40, lv = new Float32Array(B); st.viz %= VIZ.length;
+let fd, bass = 0, lt = 0, shownT = '';
 function levels() {
-  const an = Deck.analyser;
-  if (!an) return lv.fill(0);
-  fd ??= new Uint8Array(an.frequencyBinCount); td ??= new Uint8Array(1024);
-  an.getByteFrequencyData(fd); an.getByteTimeDomainData(td);
+  const an = Deck.analyser; if (!an) return;
+  fd ??= new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(fd);
   const hz = Deck.rate / 2 / fd.length;
   for (let i = 0; i < B; i++) {
     const a = Math.floor(40 * 300 ** (i / B) / hz), b = Math.max(a + 1, Math.floor(40 * 300 ** ((i + 1) / B) / hz));
@@ -265,49 +211,17 @@ function levels() {
   }
   bass = bass * .7 + (lv[1] + lv[2] + lv[3] + lv[4]) / 4 * .3;
 }
-function drawViz() {
-  const [c, w, h] = canvas($('#viz')); c.fillStyle = c.strokeStyle = pal(cur())[1];
-  const base = h, top = h * .84;
-  if (st.viz === 0) for (let i = 0; i < B; i++) c.fillRect(i * w / B, base - lv[i] * top, w / B - 3, lv[i] * top);
-  if (st.viz === 1 && td) {
-    c.beginPath(); c.moveTo(0, h);
-    for (let i = 0; i <= 90; i++) { const j = Math.floor(i / 90 * 1000); let s = 0; for (let k = 0; k < 20; k++) s += td[j + k]; c.lineTo(i / 90 * w, h * .4 + (s / 20 - 128) / 128 * h * .55); }
-    c.lineTo(w, h); c.fill();
-  }
-  const bay = $('#bay'), cx = w / 2, cy = bay.offsetTop + bay.offsetHeight / 2;
-  if (st.viz === 2) {
-    const r = cas.offsetWidth * .5; c.lineWidth = Math.max(5, r * Math.PI / B * .72); c.lineCap = 'butt';
-    c.beginPath(); for (let i = 0; i < B * 2; i++) { const a = (i + .5) / B * Math.PI + Math.PI / 2, v = r * .82 + 10 + lv[i < B ? i : 2 * B - 1 - i] * r * .95; c.moveTo(cx + Math.cos(a) * r * .5, cy + Math.sin(a) * r * .5); c.lineTo(cx + Math.cos(a) * v, cy + Math.sin(a) * v); } c.stroke();
-  }
-  if (st.viz === 3) {
-    const g = Math.max(18, w / 26), nx = Math.ceil(w / g), ny = Math.ceil(h / g); c.beginPath();
-    for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) {
-      const d = Math.hypot((x + .5) * g - cx, (y + .5) * g - cy) / Math.hypot(w, h) * 1.7, v = lv[Math.min(B - 1, Math.floor(d * B))], r = g * (.07 + v * .5);
-      c.moveTo((x + .5) * g + r, (y + .5) * g); c.arc((x + .5) * g, (y + .5) * g, r, 0, 7);
-    }
-    c.fill();
-  }
-}
-let lt = 0, shownT = -1;
+const drag = { mode: null, x: 0, spin: 0 };
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.1, (now - lt) / 1000); lt = now;
-  const visible = document.body.dataset.view === 'putar' || document.body.classList.contains('stage') || innerWidth >= 900;
-  const p = Deck.playing; if (p) loopAB();
-  if (p) idle = 0; else idle += dt;
-  if (visible && idle < 2) {
-    levels();
-    if (!calm.matches) { drawViz(); const s = p && drag.mode !== 'swipe' ? 1 + bass * .035 : 1; cas.firstElementChild && (cas.firstElementChild.style.transform = `scale(${s.toFixed(4)})`); }
-  }
+  const visible = document.body.dataset.view === 'putar' || document.body.classList.contains('stage') || innerWidth >= 900, p = Deck.playing;
+  if (p) loopAB();
   const f = frac();
-  if (visible && parts) {
-    const R = 57, r = 23, l = Math.sqrt(R * R + (r * r - R * R) * f), q = Math.sqrt(r * r + (R * R - r * r) * f);
-    parts.l[0].setAttribute('r', l); parts.l[1].setAttribute('r', l - 5); parts.r[0].setAttribute('r', q); parts.r[1].setAttribute('r', q - 5);
-    if (!calm.matches) {
-      const v = drag.spin || (loading ? 1400 : p ? 105 * st.sound.speed : 0);
-      parts.a[0] -= v * dt * 34 / l; parts.a[1] -= v * dt * 34 / q; drag.spin *= .8; if (Math.abs(drag.spin) < 5) drag.spin = 0;
-      parts.h.forEach((h, i) => h.setAttribute('transform', `translate(${i ? 262 : 138} 133) rotate(${parts.a[i].toFixed(1)})`));
-    }
+  if (visible) {
+    levels();
+    window.Scene?.update(dt, { frac: f, playing: p, speed: st.sound.speed, lv, bass: p ? bass : 0, spin: drag.spin || (loading ? 16 : 0), busy: loading || !!drag.mode });
+    drag.spin *= .8; if (Math.abs(drag.spin) < .1) drag.spin = 0;
   }
   const t = seekTo ?? (loading ? 0 : Deck.dur ? Deck.time : st.time), k = `${Math.floor(t * 4)}|${cur()?.id}|${Deck.dur}|${loading}`;
   if (k !== lastWave) {
@@ -317,41 +231,38 @@ function frame(now) {
     stepLyrics(t);
   }
 }
-const vizOff = () => { $('#vizb span').textContent = VIZ[st.viz]; if (idle >= 2) idle = 1.9; };
+const vizOff = () => { $('#vizb span').textContent = VIZ[st.viz]; window.Scene?.mode(st.viz); };
 
-/* Geser kaset untuk ganti lagu, putar gulungannya untuk maju-mundur. */
-const drag = { mode: null, x: 0, spin: 0 };
-cas.addEventListener('pointerdown', e => {
+/* Geser kaset untuk ganti lagu, putar gulungannya untuk maju-mundur, ketuk untuk putar/jeda. */
+const bay = $('#bay');
+bay.addEventListener('pointerdown', e => {
   if (!cur() || drag.mode) return;
-  const b = cas.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 400, y = (e.clientY - b.top) / b.height * 252;
-  const hub = [138, 262].findIndex(h => Math.hypot(x - h, y - 133) < 40);
-  Object.assign(drag, { sx: e.clientX, x: 0, moved: 0, id: e.pointerId });
-  if (hub >= 0 && Deck.dur) { drag.mode = 'reel'; drag.cx = b.left + (hub ? 262 : 138) / 400 * b.width; drag.cy = b.top + 133 / 252 * b.height; drag.a = Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx); seekTo = Deck.time; }
+  const h = window.Scene?.hit(e.clientX, e.clientY);
+  Object.assign(drag, { sx: e.clientX, x: 0, moved: 0, id: e.pointerId, on: !!h || !window.Scene });
+  if (h && h.reel != null && Deck.dur && !loading) { drag.mode = 'reel'; drag.cx = h.x; drag.cy = h.y; drag.sign = h.sign; drag.a = Math.atan2(e.clientY - h.y, e.clientX - h.x); seekTo = Deck.time; }
   else drag.mode = 'swipe';
-  cas.setPointerCapture(e.pointerId);
+  bay.setPointerCapture(e.pointerId);
 });
-cas.addEventListener('pointermove', e => {
+bay.addEventListener('pointermove', e => {
   if (e.pointerId !== drag.id) return;
   if (drag.mode === 'reel') {
     const a = Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx); let d = a - drag.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
-    drag.a = a; drag.moved += Math.abs(d); drag.spin = d * -57 * 50; seekTo = Math.max(0, Math.min(Deck.dur - .2, seekTo - d / (2 * Math.PI) * 12));
+    d *= drag.sign; drag.a = a; drag.moved += Math.abs(d); drag.spin = -d * 40; seekTo = Math.max(0, Math.min(Deck.dur - .2, seekTo - d / (2 * Math.PI) * 12));
   }
-  if (drag.mode === 'swipe') { drag.x = e.clientX - drag.sx; drag.moved = Math.abs(drag.x); cas.style.transform = `translateX(${drag.x}px) rotate(${drag.x * .03}deg)`; }
+  if (drag.mode === 'swipe') { drag.x = e.clientX - drag.sx; drag.moved = Math.max(drag.moved, Math.abs(drag.x)); if (!calm.matches) window.Scene?.drag(drag.x); }
 });
 const drop = e => {
   if (e.pointerId !== drag.id || !drag.mode) return;
-  const m = drag.mode, tap = e.type === 'pointerup' && drag.moved < (m === 'reel' ? .06 : 6); drag.mode = null;
-  if (m === 'reel') { if (!tap && seekTo != null) Deck.time = seekTo; seekTo = null; }
-  const x = drag.x; cas.style.transform = '';
-  if (tap) { toggle(); return; }
-  if (m === 'swipe') {
-    const far = Math.abs(x) > Math.min(110, cas.offsetWidth * .25) && e.type === 'pointerup';
-    if (far && x < 0 && nextPos() >= 0) return next();
-    if (far && x > 0 && st.pos > 0) return go(st.pos - 1, { dir: -1, play: Deck.playing });
-    drag.x = 0; if (!calm.matches) cas.animate([{ transform: `translateX(${x}px) rotate(${x * .03}deg)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+  const m = drag.mode, up = e.type === 'pointerup', tap = up && drag.moved < (m === 'reel' ? .06 : 6), x = drag.x; drag.mode = null; drag.x = 0;
+  if (m === 'reel') { if (!tap && up && seekTo != null) Deck.time = seekTo; seekTo = null; }
+  window.Scene?.drop();
+  if (tap) { if (drag.on) toggle(); return; }
+  if (m === 'swipe' && up && Math.abs(x) > Math.min(90, bay.offsetWidth * .2)) {
+    if (x < 0 && nextPos() >= 0) next();
+    else if (x > 0 && st.pos > 0) go(st.pos - 1, { dir: -1, play: Deck.playing });
   }
 };
-cas.addEventListener('pointerup', drop); cas.addEventListener('pointercancel', drop);
+bay.addEventListener('pointerup', drop); bay.addEventListener('pointercancel', drop);
 const sk = $('#seek');
 sk.addEventListener('input', () => { if (Deck.dur) seekTo = sk.value / 1000 * Deck.dur; });
 sk.addEventListener('change', () => { if (seekTo != null) Deck.time = seekTo; seekTo = null; });
@@ -367,7 +278,7 @@ function shown() {
     a.sort(k === 'title' ? (x, y) => c(x.title, y.title) : k === 'artist' ? (x, y) => c(x.artist, y.artist) || c(x.title, y.title) : k === 'plays' ? (x, y) => (y.plays || 0) - (x.plays || 0) : (x, y) => y.added - x.added); }
   return a;
 }
-const row = (t, extra) => `<li data-id="${t.id}"><button class="row" data-act="open">${miniTape(t)}<span><b>${esc(t.title)}</b><small>${esc(name(t))}</small></span><time>${fmt(t.dur)}</time></button>${extra}</li>`;
+const row = (t, extra) => `<li data-id="${t.id}"><button class="row" data-act="open">${thumb(t)}<span><b>${esc(t.title)}</b><small>${esc(name(t))}</small></span><i class="eqz" aria-hidden="true"><u></u><u></u><u></u></i><time>${fmt(t.dur)}</time></button>${extra}</li>`;
 function renderList() {
   const m = st.mixes.find(x => x.id === st.mix); if (!m && st.mix !== 'fav') st.mix = 'all';
   $('#mix').innerHTML = [['all', 'Semua'], ['fav', 'Favorit'], ...st.mixes.map(x => [x.id, x.name])].map(([i, n]) => `<button class="pill ${i === st.mix ? 'on' : ''}" data-act="mix" data-mix="${i}">${esc(n)}</button>`).join('') + '<button class="pill" data-act="newmix">+ Mixtape</button>' + (m ? '<button class="pill" data-act="mixmenu">Atur mixtape</button>' : '');
@@ -385,6 +296,7 @@ async function foot(a) {
 }
 const markCurrent = () => { const id = cur()?.id; $$('#list li,#queue li').forEach(l => l.classList.toggle('cur', l.parentNode.id === 'list' ? l.dataset.id === id : +l.dataset.i === st.pos)); };
 function renderQueue() {
+  clearTimeout(renderQueue.t); renderQueue.t = setTimeout(syncScene, 30);
   const from = Math.max(0, st.pos), a = st.queue.slice(from, from + 200);
   $('#queue').innerHTML = a.map((id, i) => { const t = lib.get(id); return t ? row(t, i ? `${i > 1 ? `<button class="ico" data-act="qup" aria-label="Naikkan">${icon('up')}</button>` : ''}<button class="ico" data-act="qdel" aria-label="Keluarkan dari antrean">${icon('x')}</button>` : '').replace('<li', `<li data-i="${from + i}"`) : ''; }).join('') || '<li class="empty">Antrean kosong. Putar lagu dari koleksi untuk mengisinya.</li>';
   markCurrent();
@@ -409,7 +321,7 @@ async function addFiles(files) {
     try {
       const blob = f.type ? f : new Blob([f], { type: EXT[ext(f)] || 'audio/mpeg' }), dur = await probe(blob);
       if (dur == null) { bad.push(f.name); continue; }
-      const g = await Tags.read(f), l = lrc.get(base(f)), t = { id: uid(), src, title: g.title, artist: g.artist || '', album: g.album || '', cover: g.cover, lyrics: l ? await l.text() : g.lyrics || '', dur, plays: 0, fav: false, added: Date.now() + i, pal: hash(g.album || g.title) % PAL.length };
+      const g = await Tags.read(f), l = lrc.get(base(f)), t = { id: uid(), src, title: g.title, artist: g.artist || '', album: g.album || '', cover: g.cover, tint: g.tint, lyrics: l ? await l.text() : g.lyrics || '', dur, plays: 0, fav: false, added: Date.now() + i, pal: hash(g.album || g.title) % PAL.length };
       await putBlob(t.id, blob); await saveTrack(t); lib.set(t.id, t); ok++;
       if (st.mixes.some(m => m.id === st.mix)) st.mixes.find(m => m.id === st.mix).ids.push(t.id);
     } catch (e) { console.warn(f.name, e); if (e?.name === 'QuotaExceededError') { full = true; break; } bad.push(f.name); }
@@ -431,14 +343,14 @@ function parse(s) {
   return timed ? out.filter(l => l.t != null).sort((a, b) => a.t - b.t) : out;
 }
 function renderLyrics() {
-  const t = cur(); sync = null; $('#syncbar').hidden = true; lyr = parse(t?.lyrics); lyrI = -1;
+  const t = cur(); sync = null; $('#syncbar').hidden = true; lyr = parse(t?.lyrics); lyrI = -1; $('#line').textContent = '';
   $('#syncb').hidden = !lyr.length;
   $('#lyr').innerHTML = lyr.map((l, i) => l.t == null ? `<p>${esc(l.x)}</p>` : `<button data-act="lyr" data-i="${i}">${esc(l.x) || '♪'}</button>`).join('') || `<p class="empty">${t ? 'Belum ada lirik untuk lagu ini. Ketuk “Ubah” untuk menempelkannya, atau tambahkan berkas .lrc yang namanya sama dengan lagunya.' : 'Putar lagu dulu untuk melihat liriknya.'}</p>`;
 }
 function stepLyrics(t) {
   if (sync || !lyr.length || lyr[0].t == null) return;
   let i = -1; while (i + 1 < lyr.length && lyr[i + 1].t <= t + .15) i++;
-  if (i !== lyrI) { lyrI = i; focusLine(i); }
+  if (i !== lyrI) { lyrI = i; focusLine(i); const l = $('#line'); l.textContent = lyr[i]?.x || ''; if (!calm.matches) l.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' }); }
 }
 function focusLine(i) {
   const k = $('#lyr').children; [...k].forEach((e, j) => { e.classList.toggle('on', j === i); e.classList.toggle('past', j < i); });
@@ -502,8 +414,8 @@ function trackMenu(t) {
     ['Masukkan ke mixtape', () => choose('Masukkan ke mixtape', [...st.mixes.map(m => [m.name, () => { if (!m.ids.includes(t.id)) m.ids.push(t.id); save(); renderList(); toast(`Masuk “${m.name}”`); }]), ['+ Mixtape baru', () => newMix([t.id])]])],
     ...(st.mixes.some(m => m.id === st.mix) ? [['Keluarkan dari mixtape ini', () => { const m = st.mixes.find(m => m.id === st.mix); m.ids = m.ids.filter(i => i !== t.id); save(); renderList(); }]] : []),
     [t.fav ? 'Hapus dari favorit' : 'Jadikan favorit', () => like(t)],
-    ['Ganti warna kaset', () => { t.pal = ((t.pal ?? 0) + 1) % PAL.length; saveTrack(t); renderList(); renderQueue(); if (t === cur()) { showNow(); swapTape(t, 1); } }],
-    ['Ubah info lagu', () => form('Ubah info lagu', [['title', 'Judul', t.title], ['artist', 'Artis', t.artist], ['album', 'Album', t.album]], d => { Object.assign(t, d, { title: d.title.trim() || t.title }); saveTrack(t); renderList(); renderQueue(); if (t === cur()) { showNow(); mountTape(t); } })],
+    ['Ganti warna kaset', () => { t.pal = t.tint ? 0 : ((t.pal ?? 0) + 1) % PAL.length; delete t.tint; saveTrack(t); renderList(); renderQueue(); showNow(); syncScene(); }],
+    ['Ubah info lagu', () => form('Ubah info lagu', [['title', 'Judul', t.title], ['artist', 'Artis', t.artist], ['album', 'Album', t.album]], d => { Object.assign(t, d, { title: d.title.trim() || t.title }); saveTrack(t); renderList(); renderQueue(); showNow(); syncScene(); })],
     ['Hapus dari koleksi', () => remove(t), 'danger']
   ]);
 }
@@ -531,12 +443,13 @@ let askInstall = null;
 const act = {
   toggle, prev, next: () => next(),
   shuffle() { st.shuffle = !st.shuffle; const id = cur()?.id; if (st.shuffle) mixUp(id); else if (st.order) { st.queue = st.order; st.order = null; st.pos = st.queue.indexOf(id); } if (!id) st.pos = -1; $('#shuffle').setAttribute('aria-pressed', st.shuffle); save(); renderQueue(); toast(st.shuffle ? 'Urutan diacak' : 'Urutan kembali semula'); },
-  repeat() { st.repeat = { off: 'all', all: 'one', one: 'off' }[st.repeat]; showRepeat(); save(); toast({ off: 'Ulangi mati', all: 'Ulangi semua', one: 'Ulangi lagu ini' }[st.repeat]); },
+  repeat() { st.repeat = { off: 'all', all: 'one', one: 'off' }[st.repeat]; showRepeat(); save(); syncScene(); toast({ off: 'Ulangi mati', all: 'Ulangi semua', one: 'Ulangi lagu ini' }[st.repeat]); },
   fav() { if (cur()) like(cur()); },
   ab() { if (!Deck.dur) return toast('Putar lagu dulu'); if (ab.a == null) ab.a = Deck.time; else if (ab.b == null) { if (Deck.time - ab.a < 1) return toast('Titik B minimal 1 detik setelah A'); ab.b = Deck.time; } else ab = { a: null, b: null }; showAB(); },
   sleep() { choose('Hentikan musik setelah', [...[15, 30, 45, 60, 90].map(m => [`${m} menit`, () => setSleep(m)]), ['Lagu ini selesai', () => setSleep('end')], ...(sleep.mode ? [['Matikan timer', () => setSleep(null)]] : [])]); },
+  flip() { if (!cur()) return; if (!window.Scene) return toast('Perangkat ini tidak mendukung tampilan 3D'); $('#flip').classList.toggle('on', !!Scene.flip()); },
   viz() { st.viz = (st.viz + 1) % VIZ.length; vizOff(); save(); },
-  stage() { const on = document.body.classList.toggle('stage'); lastWave = ''; idle = 0; if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); },
+  stage() { const on = document.body.classList.toggle('stage'); lastWave = ''; if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); },
   add() { $('#files').click(); },
   open(b) { const li = b.closest('li'); if (li.dataset.i) { Deck.unlock(); go(+li.dataset.i); } else if (li.dataset.id === cur()?.id && Deck.loaded) toggle(); else playFrom(shown().map(t => t.id), li.dataset.id); },
   menu(b) { trackMenu(lib.get(b.closest('li').dataset.id)); },
@@ -559,7 +472,7 @@ for (const k of ['pointerup', 'keydown']) document.addEventListener(k, () => Dec
 document.addEventListener('keydown', e => {
   if (dlg.open || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input:not([type=checkbox]),textarea,select')) return;
   const vol = d => { st.sound.vol = Math.min(1, Math.max(0, +(st.sound.vol + d).toFixed(2))); Deck.apply(st.sound); renderSound(); save(); toast(`Volume ${Math.round(st.sound.vol * 100)}%`); };
-  const k = { ' ': () => sync ? act.stamp() : toggle(), ArrowLeft: () => { Deck.time -= 5; }, ArrowRight: () => { Deck.time += 5; }, ArrowUp: () => vol(.05), ArrowDown: () => vol(-.05), n: act.next, p: prev, s: act.shuffle, r: act.repeat, l: act.fav, v: act.viz, f: act.stage, Escape: () => document.body.classList.contains('stage') && act.stage() }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  const k = { ' ': () => sync ? act.stamp() : toggle(), ArrowLeft: () => { Deck.time -= 5; }, ArrowRight: () => { Deck.time += 5; }, ArrowUp: () => vol(.05), ArrowDown: () => vol(-.05), n: act.next, p: prev, s: act.shuffle, r: act.repeat, l: act.fav, v: act.viz, b: act.flip, f: act.stage, Escape: () => document.body.classList.contains('stage') && act.stage() }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (!k || (e.key === ' ' && e.target.matches('button,summary') && !sync)) return; e.preventDefault(); k();
 });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('stage')) { document.body.classList.remove('stage'); lastWave = ''; } });
@@ -573,7 +486,7 @@ addEventListener('dragover', e => hasFiles(e) && e.preventDefault());
 addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); over = 0; $('#drop').hidden = true; addFiles(e.dataTransfer.files); });
 addEventListener('pagehide', () => { if (Deck.dur) st.time = Deck.time; save(); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); askInstall = e; $('#install').hidden = false; });
-addEventListener('resize', () => { idle = Math.min(idle, 1.9); tab(document.body.dataset.view); });
+addEventListener('resize', () => { lastWave = ''; tab(document.body.dataset.view); });
 
 /* ---------- Mulai ---------- */
 (async () => {
@@ -582,11 +495,10 @@ addEventListener('resize', () => { idle = Math.min(idle, 1.9); tab(document.body
   all.forEach(t => lib.set(t.id, t));
   if (!st.seeded) { for (const t of DEMO) if (!lib.has(t.id)) { lib.set(t.id, { ...t }); saveTrack(lib.get(t.id)); } st.seeded = true; }
   const id = st.queue[st.pos]; st.queue = st.queue.filter(i => lib.has(i)); if (st.order) st.order = st.order.filter(i => lib.has(i)); st.pos = st.queue.indexOf(id);
-  if (!cur()) { st.queue = shown().map(t => t.id); st.pos = st.queue.length ? Math.max(0, st.queue.indexOf('demo-teras')) : -1; st.time = 0; }
-  await document.fonts.load('31px "Gochi Hand"').catch(() => {});
+  if (!cur()) { st.queue = shown().map(t => t.id).sort((a, b) => (b === 'demo-teras') - (a === 'demo-teras')); st.pos = st.queue.length ? 0 : -1; st.time = 0; }
   $('#shuffle').setAttribute('aria-pressed', st.shuffle);
   showRepeat(); vizOff(); renderSound(); showNow(); renderList(); renderQueue(); tab(innerWidth >= 900 ? 'koleksi' : 'putar');
-  if (cur()) swapTape(cur(), 1);
+  syncScene();
   requestAnimationFrame(frame);
   // Siapkan lagu yang tampil supaya ketukan pertama langsung bunyi.
   if (cur()) { const t = cur(); blobOf(t).then(b => peaksFor(t, b)).catch(() => {}); }

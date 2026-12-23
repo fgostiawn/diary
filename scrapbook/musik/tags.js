@@ -97,11 +97,24 @@ const Tags = (() => {
     return t;
   }
 
+  // Warna paling berkarakter di sampul; sampul hitam-putih jatuh ke rata-ratanya.
+  function mood(d) {
+    const bin = new Map();
+    for (let i = 0; i < d.length; i += 64) {
+      const [r, g, b] = [d[i], d[i + 1], d[i + 2]], mx = Math.max(r, g, b), sat = mx ? (mx - Math.min(r, g, b)) / mx : 0;
+      const w = .04 + sat * sat * Math.min(1, mx / 120), k = (r >> 5) << 6 | (g >> 5) << 3 | b >> 5, e = bin.get(k) || [0, 0, 0, 0];
+      e[0] += r * w; e[1] += g * w; e[2] += b * w; e[3] += w; bin.set(k, e);
+    }
+    const [r, g, b, w] = [...bin.values()].sort((a, b) => b[3] - a[3])[0];
+    return '#' + [r, g, b].map(v => Math.round(Math.min(225, Math.max(28, v / w))).toString(16).padStart(2, '0')).join('');
+  }
+
   async function shrink(blob) {
     const bm = await createImageBitmap(blob), s = Math.min(bm.width, bm.height), c = document.createElement('canvas');
     c.width = c.height = 320;
     c.getContext('2d').drawImage(bm, (bm.width - s) / 2, (bm.height - s) / 2, s, s, 0, 0, 320, 320);
-    return c.toDataURL('image/jpeg', .82);
+    const d = c.getContext('2d').getImageData(0, 0, 320, 320).data;
+    return { cover: c.toDataURL('image/jpeg', .82), tint: mood(d) };
   }
 
   async function read(file) {
@@ -112,7 +125,7 @@ const Tags = (() => {
       else if (ascii(h, 0, 4) === 'fLaC') t = await flac(file);
       else if (ascii(h, 4, 4) === 'ftyp') t = await mp4(file);
     } catch (e) { console.warn('Tag tidak terbaca:', file.name, e); }
-    if (t.pic) { try { t.cover = await shrink(t.pic); } catch { /* sampul rusak: lewati */ } delete t.pic; }
+    if (t.pic) { try { Object.assign(t, await shrink(t.pic)); } catch { /* sampul rusak: lewati */ } delete t.pic; }
     if (!t.title) {
       const base = file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').replace(/^\d{1,3}[\s.-]+(?=\D)/, '').trim(), m = base.split(/\s+-\s+/);
       if (m.length > 1 && !t.artist) { t.artist = m[0]; t.title = m.slice(1).join(' - '); } else t.title = base || file.name;
