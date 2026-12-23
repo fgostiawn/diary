@@ -26,6 +26,9 @@ svg{width:24px;height:24px;fill:currentColor;flex:none;display:block}
 #player>*{position:relative}
 #viz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #player header{display:flex;justify-content:space-between;align-items:center;height:56px;flex:none}
+.addb{margin-left:auto;margin-right:6px;height:44px;padding:0 15px 0 11px;border-radius:22px;background:var(--gi);color:var(--g);font-weight:650;font-size:15px;display:flex;gap:6px;align-items:center;white-space:nowrap;transition:transform .16s var(--out)}
+.addb:active{transform:scale(.95)}.addb svg{width:20px;height:20px}body.stage .addb{display:none}body.stage #player header .ico{margin-left:auto}
+.vh{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .brand{font:32px/1 "Gochi Hand",cursive}
 #bay{flex:1 1 0;min-height:90px;display:grid;place-items:center;container-type:size;touch-action:pan-y}
 #cas{width:min(94cqw,150cqh,560px);aspect-ratio:400/252;cursor:grab;touch-action:none;will-change:transform}

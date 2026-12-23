@@ -44,6 +44,7 @@
   <canvas id="viz" aria-hidden="true"></canvas>
   <header>
     <b class="brand">Pita</b>
+    <button class="addb" data-act="add"><svg><use href="#i-plus"/></svg>Tambah lagu</button>
     <button class="ico" data-act="stage" aria-label="Mode panggung" title="Mode panggung (F)"><svg><use href="#i-stage"/></svg></button>
   </header>
   <div id="bay"><div id="cas" role="img" aria-label="Kaset"></div></div>
@@ -87,7 +88,6 @@
 <div id="panel">
   <section data-v="koleksi">
     <div class="head"><h2 id="listname">Koleksi</h2><button class="btn" id="install" data-act="install" hidden>Pasang</button><button class="btn hot" data-act="add"><svg><use href="#i-plus"/></svg>Tambah lagu</button></div>
-    <input type="file" id="files" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus,.lrc">
     <div class="tools"><input type="search" id="q" placeholder="Cari judul, artis, album" aria-label="Cari lagu">
       <select id="sort" aria-label="Urutkan"><option value="added">Terbaru</option><option value="title">Judul</option><option value="artist">Artis</option><option value="plays">Sering diputar</option></select></div>
     <div id="mix" class="scroll"></div>
@@ -110,6 +110,7 @@
   </section>
 </div>
 
+<input type="file" id="files" class="vh" multiple tabindex="-1" aria-label="Pilih berkas lagu" accept=".mp3,audio/mpeg,audio/*,.m4a,.aac,.flac,.wav,.ogg,.opus,.lrc">
 <div id="drop" hidden><b>Lepaskan untuk merekam ke koleksi</b></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>

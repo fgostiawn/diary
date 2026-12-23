@@ -1,5 +1,5 @@
 /* Naikkan VERSI setiap kali ada berkas yang berubah, supaya perangkat mengambil versi baru. */
-const VERSI = 'pita-1';
+const VERSI = 'pita-2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'audio.js', 'demo.js', 'tags.js', 'manifest.webmanifest', 'fonts/archivo.woff2', 'fonts/gochi-hand.woff2', 'icon-192.png', 'icon-512.png', 'lagu/teras.mp3', 'lagu/kota.mp3', 'lagu/hujan.mp3', 'lagu/layang.mp3'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSI).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('pita-') && x !== VERSI).map(x => caches.delete(x)))).then(() => self.clients.claim())));
