@@ -52,12 +52,3 @@ Tambahkan `<section class="page ..." data-id="..." data-label="..." data-new>` d
 ### Menambah desain baru
 
 Setiap desain ada di `scrapbook/src/designs/<id>/` (`meta.json`, `style.css`, `pages.html`). Mesin bersama (foto, edit, cetak, bagikan) ada di `scrapbook/src/engine.css` dan `engine.js`. Gambar di `src/designs/<id>/assets/` bisa dipakai di CSS sebagai `url("asset:nama.jpg")` dan otomatis ditanam sekali ke file (dirujuk lewat variabel CSS, jadi tidak dobel). Jalankan `python3 scrapbook/build.py` untuk merakit `scrapbook/desain/<id>.html`, simpan pratinjau di `scrapbook/preview/<id>.jpg`, lalu tambahkan entri di daftar `DESIGNS` pada `scrapbook/index.html`.
-
-## Uno bareng teman (game offline)
-
-Game kartu Uno untuk 2 sampai 8 pemain di satu HP atau laptop, dioper bergantian. Kursi kosong bisa diisi bot.
-
-- **Dari file:** buka `scrapbook/uno/index.html` di browser. Semua isinya (termasuk huruf) ada di satu file itu, jadi cukup file itu yang disalin ke perangkat lain.
-- **Dari situs:** buka `/uno/` sekali saat ada internet, lalu tambahkan ke layar utama. Setelah itu bisa dibuka tanpa internet (`sw.js` menyimpan filenya). Ini cara yang disarankan untuk iPhone, karena pratinjau berkas di iOS tidak menjalankan game.
-- Aturan yang bisa diatur: tumpuk +2/+4, ambil sampai dapat, +4 hanya saat terpaksa, dan main sampai 1 ronde / 200 / 500 poin.
-- Permainan tersimpan otomatis di browser dan bisa dilanjutkan dari menu.
