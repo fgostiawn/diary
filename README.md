@@ -20,6 +20,15 @@ View your app in AI Studio: https://ai.studio/apps/67190f27-898e-4e3e-bcc3-18a1a
 5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
 6. Run the app on an emulator or physical device
 
+## Pita (pemutar musik offline)
+
+Pemutar musik bergaya kaset di `scrapbook/musik/`, terbuka di alamat `/musik/`. Tanpa framework dan tanpa langkah build.
+
+- Lagu dari perangkat (MP3, M4A, FLAC, WAV, OGG, tergantung dukungan browser) disimpan di IndexedDB browser dan tidak diunggah ke mana pun. Berkas `.lrc` yang namanya sama dengan lagu otomatis jadi liriknya.
+- Setelah dibuka sekali lewat HTTPS (atau `localhost`), service worker membuatnya jalan tanpa internet dan bisa dipasang ke layar utama. Membuka `index.html` langsung dari folder tidak cukup: lagu bawaan dan mode offline butuh server.
+- **Setiap kali mengubah berkas di `musik/`, naikkan `VERSI` di `sw.js`**, kalau tidak perangkat tetap memakai versi lama.
+- Berkas: `app.js` (tampilan dan antrean), `audio.js` (crossfade, equalizer, efek), `tags.js` (info lagu), `demo.js` (daftar lagu bawaan). Lagu bawaan dirakit ulang dengan `node scrapbook/src/musik/buat-lagu.js`.
+
 ## Zine Kita (scrapbook digital)
 
 Scrapbook digital siap cetak A4 yang berjalan langsung di browser, tanpa instalasi.
