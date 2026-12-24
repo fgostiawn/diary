@@ -28,10 +28,10 @@ const dropTrack = async id => { await db('tracks', 'readwrite', s => s ? s.delet
 
 const LS = 'pita-v1', FLAT = [0, 0, 0, 0, 0, 0, 0, 0];
 const st = {
-  mixes: [], queue: [], pos: -1, order: null, repeat: 'off', shuffle: false, sort: 'added', mix: 'all', viz: 0, time: 0, seeded: false,
+  mixes: [], queue: [], pos: -1, order: null, repeat: 'off', shuffle: false, sort: 'added', mix: 'all', viz: 1, obj: 'kartu', time: 0, seeded: false,
   sound: { eq: [...FLAT], speed: 1, pitch: true, tape: 0, room: 0, karaoke: false, xfade: 2, vol: 1 }
 };
-try { const s = JSON.parse(localStorage.getItem(LS)); if (s) Object.assign(st, s, { sound: { ...st.sound, ...s.sound } }); } catch { /* mulai baru */ }
+try { const s = JSON.parse(localStorage.getItem(LS)); if (s && !s.obj) delete s.viz; if (s) Object.assign(st, s, { sound: { ...st.sound, ...s.sound } }); } catch { /* mulai baru */ }
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch { /* penuh atau diblokir */ } };
 
 const lib = new Map();
@@ -42,18 +42,29 @@ const cur = () => lib.get(st.queue[st.pos]);
 const PAL = ['#e2572f', '#2f56d6', '#2c2d31', '#e59ab3', '#2f7d64', '#8cc0da', '#e8bf52'];
 const tint = t => t?.tint || PAL[(t?.pal ?? 0) % PAL.length];
 const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
-const thumb = t => t.cover ? `<span class="th"><img src="${esc(t.cover)}" alt="" loading="lazy"></span>` : `<span class="th" style="background:${esc(tint(t))}"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="12" width="34" height="20" rx="2.5" fill="#f5f4f1"/><rect x="14" y="19" width="20" height="8" rx="2" fill="#2b2320"/><circle cx="19" cy="23" r="2.300" fill="#f5f4f1"/><circle cx="29" cy="23" r="2.300" fill="#f5f4f1"/><path d="M15 41l1.500-5h15l1.500 5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.300"/></svg></span>`;
+const coverOf = t => t.cover || (t.demo ? `lagu/${t.demo}.jpg` : autoArt(t));
+// Lagu tanpa foto: gambar abstrak tenang dari warna dan judulnya, selalu sama untuk lagu yang sama.
+function autoArt(t) {
+  const h = hash(t.title + t.artist), c = tint(t), a = h % 360, x = 90 + h % 320, y = 110 + (h >> 7) % 260, W = (o, s) => `<${s} fill="#fff" fill-opacity="${o}"/>`, K = (o, s) => `<${s} fill="#000" fill-opacity="${o}"/>`;
+  const art = [
+    W(.16, `circle cx="${x}" cy="${y}" r="250"`) + W(.2, `circle cx="${x}" cy="${y}" r="165"`) + W(.5, `circle cx="${x}" cy="${y}" r="80"`),
+    `<g transform="rotate(${a} 256 256)">` + K(.16, 'path d="M-200 256H712V800H-200z"') + W(.3, 'path d="M96 256a160 160 0 0 1 320 0z"') + K(.22, 'path d="M96 256a160 160 0 0 0 320 0z"') + '</g>',
+    W(.55, `circle cx="${x}" cy="150" r="62"`) + [0, 1, 2, 3].map(i => K(.12, `path d="M0 ${250 + i * 62}C${120 + (h >> i) % 90} ${190 + i * 60} 330 ${330 + i * 50} 512 ${230 + i * 66}V512H0z"`)).join('')
+  ][(h >> 4) % 3];
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="${c}"/>${art}</svg>`);
+}
+const thumb = t => `<span class="th" style="background:${esc(tint(t))}"><img src="${esc(coverOf(t))}" alt="" loading="lazy"></span>`;
 function syncScene(dir = 1) {
   const t = cur(), root = document.documentElement; root.style.setProperty('--tint', tint(t));
   const m = document.querySelector('meta[name=theme-color]'); m.content = getComputedStyle(document.body).backgroundColor;
-  $('#flat').innerHTML = t ? thumb(t) : ''; $('#bay').setAttribute('aria-label', t ? `Kaset ${t.title}` : 'Kaset');
+  $('#flat').innerHTML = t ? thumb(t) : ''; $('#bay').setAttribute('aria-label', t ? `Sampul ${t.title}` : 'Sampul');
   if (!window.Scene || !t) return;
   const seen = {}, list = [], add = (pos, slot) => { const x = lib.get(st.queue[pos]); if (!x) return; const n = seen[x.id] = (seen[x.id] || 0) + 1;
-    list.push({ key: x.id + (n > 1 ? '#' + n : ''), slot, title: x.title, artist: name(x), album: x.album, tint: tint(x), cover: x.cover, note: `${name(x)}, ${fmt(x.dur)}` }); };
+    list.push({ key: x.id + (n > 1 ? '#' + n : ''), slot, title: x.title, artist: name(x), album: x.album, tint: tint(x), cover: x.cover, art: coverOf(x), dur: fmt(x.dur), note: `${name(x)}, ${fmt(x.dur)}` }); };
   add(st.pos, 0); if (st.pos > 0) add(st.pos - 1, -1); const n = nextPos(); if (n >= 0 && n !== st.pos) add(n, 1);
   Scene.show(list, dir);
 }
-addEventListener('scene', () => { if (window.Scene) Scene.mode(st.viz); syncScene(); });
+addEventListener('scene', () => { if (window.Scene) { Scene.mode(st.viz); Scene.kind(st.obj); } syncScene(); });
 
 /* ---------- Pemutaran ---------- */
 const demoJobs = new Map();
@@ -138,7 +149,7 @@ function showNow() {
   document.title = `${t.title}, Pita`;
   $('#shuffle').setAttribute('aria-pressed', st.shuffle);
   renderLyrics(); showAB();
-  if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist || '', album: t.album || '', artwork: [t.cover ? { src: t.cover, sizes: '320x320', type: 'image/jpeg' } : { src: new URL('icon-512.png', location.href).href, sizes: '512x512', type: 'image/png' }] });
+  if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist || '', album: t.album || '', artwork: [t.cover || t.demo ? { src: new URL(coverOf(t), location.href).href, sizes: '512x512', type: 'image/jpeg' } : { src: new URL('icon-512.png', location.href).href, sizes: '512x512', type: 'image/png' }] });
 }
 function showRepeat() {
   const b = $('#repeat'); b.setAttribute('aria-pressed', st.repeat !== 'off'); b.querySelector('i').textContent = st.repeat === 'one' ? '1' : '';
@@ -198,7 +209,7 @@ function drawWave() {
 }
 
 /* ---------- Spektrum, bingkai, dan sentuhan ---------- */
-const VIZ = ['Pita', 'Medan', 'Tenang'], B = 40, lv = new Float32Array(B); st.viz %= VIZ.length;
+const VIZ = ['Pita melayang', 'Batang nada', 'Polos'], B = 40, lv = new Float32Array(B); st.viz %= VIZ.length;
 let fd, bass = 0, lt = 0, shownT = '';
 function levels() {
   const an = Deck.analyser; if (!an) return;
@@ -231,7 +242,7 @@ function frame(now) {
     stepLyrics(t);
   }
 }
-const vizOff = () => { $('#vizb span').textContent = VIZ[st.viz]; window.Scene?.mode(st.viz); };
+const vizOff = () => { window.Scene?.mode(st.viz); };
 
 /* Geser kaset untuk ganti lagu, putar gulungannya untuk maju-mundur, ketuk untuk putar/jeda. */
 const bay = $('#bay');
@@ -414,11 +425,20 @@ function trackMenu(t) {
     ['Masukkan ke mixtape', () => choose('Masukkan ke mixtape', [...st.mixes.map(m => [m.name, () => { if (!m.ids.includes(t.id)) m.ids.push(t.id); save(); renderList(); toast(`Masuk “${m.name}”`); }]), ['+ Mixtape baru', () => newMix([t.id])]])],
     ...(st.mixes.some(m => m.id === st.mix) ? [['Keluarkan dari mixtape ini', () => { const m = st.mixes.find(m => m.id === st.mix); m.ids = m.ids.filter(i => i !== t.id); save(); renderList(); }]] : []),
     [t.fav ? 'Hapus dari favorit' : 'Jadikan favorit', () => like(t)],
-    ['Ganti warna kaset', () => { t.pal = t.tint ? 0 : ((t.pal ?? 0) + 1) % PAL.length; delete t.tint; saveTrack(t); renderList(); renderQueue(); showNow(); syncScene(); }],
+    ['Ganti foto sampul', () => { photoFor = t; $('#photo').click(); }],
+    ...(t.photo ? [['Hapus foto sampul', () => { delete t.cover; delete t.tint; delete t.photo; refresh(t); }]] : []),
+    ['Ganti warna', () => { t.pal = t.tint ? 0 : ((t.pal ?? 0) + 1) % PAL.length; delete t.tint; saveTrack(t); renderList(); renderQueue(); showNow(); syncScene(); }],
     ['Ubah info lagu', () => form('Ubah info lagu', [['title', 'Judul', t.title], ['artist', 'Artis', t.artist], ['album', 'Album', t.album]], d => { Object.assign(t, d, { title: d.title.trim() || t.title }); saveTrack(t); renderList(); renderQueue(); showNow(); syncScene(); })],
     ['Hapus dari koleksi', () => remove(t), 'danger']
   ]);
 }
+let photoFor = null;
+function refresh(t) { saveTrack(t); renderList(); renderQueue(); showNow(); syncScene(); }
+$('#photo').addEventListener('change', async e => {
+  const f = e.target.files[0], t = photoFor; e.target.value = ''; if (!f || !t) return;
+  try { Object.assign(t, await Tags.shrink(f), { photo: true }); refresh(t); toast('Foto sampul dipasang'); }
+  catch (err) { console.warn(err); toast('Foto ini tidak bisa dibuka. Coba JPG atau PNG'); }
+});
 function newMix(ids = []) { form('Mixtape baru', [['name', 'Nama mixtape', '']], d => { const m = { id: uid(), name: d.name.trim() || `Mixtape ${st.mixes.length + 1}`, ids }; st.mixes.push(m); st.mix = m.id; save(); tab('koleksi'); renderList(); }); }
 function like(t) { t.fav = !t.fav; saveTrack(t); renderList(); if (t === cur()) { $('#fav').setAttribute('aria-pressed', t.fav); if (t.fav && !calm.matches) $('#fav svg').animate([{ transform: 'scale(.5)' }, { transform: 'scale(1.350)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' }); } }
 function remove(t) {
@@ -448,7 +468,11 @@ const act = {
   ab() { if (!Deck.dur) return toast('Putar lagu dulu'); if (ab.a == null) ab.a = Deck.time; else if (ab.b == null) { if (Deck.time - ab.a < 1) return toast('Titik B minimal 1 detik setelah A'); ab.b = Deck.time; } else ab = { a: null, b: null }; showAB(); },
   sleep() { choose('Hentikan musik setelah', [...[15, 30, 45, 60, 90].map(m => [`${m} menit`, () => setSleep(m)]), ['Lagu ini selesai', () => setSleep('end')], ...(sleep.mode ? [['Matikan timer', () => setSleep(null)]] : [])]); },
   flip() { if (!cur()) return; if (!window.Scene) return toast('Perangkat ini tidak mendukung tampilan 3D'); $('#flip').classList.toggle('on', !!Scene.flip()); },
-  viz() { st.viz = (st.viz + 1) % VIZ.length; vizOff(); save(); },
+  viz() { st.viz = (st.viz + 1) % VIZ.length; vizOff(); save(); toast('Latar: ' + VIZ[st.viz]); },
+  look() {
+    const obj = (k, l) => [l, () => { st.obj = k; save(); window.Scene?.kind(k); $('#flip').classList.remove('on'); }, st.obj === k ? 'on' : ''];
+    choose('Tampilan', [obj('kartu', 'Kartu foto dan piringan'), obj('kaset', 'Kaset'), ...VIZ.map((v, i) => ['Latar: ' + v.toLowerCase(), () => { st.viz = i; vizOff(); save(); }, i === st.viz ? 'on' : ''])]);
+  },
   stage() { const on = document.body.classList.toggle('stage'); lastWave = ''; if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); },
   add() { $('#files').click(); },
   open(b) { const li = b.closest('li'); if (li.dataset.i) { Deck.unlock(); go(+li.dataset.i); } else if (li.dataset.id === cur()?.id && Deck.loaded) toggle(); else playFrom(shown().map(t => t.id), li.dataset.id); },

@@ -1,4 +1,4 @@
-/* Panggung 3D: kaset sekarang, tetangganya di antrean, dan pita yang bergerak mengikuti musik.
+/* Panggung 3D: kartu sampul dengan piringan (atau kaset), tetangganya di antrean, dan pita yang bergerak mengikuti musik.
    app.js memanggil Scene.show/update; berkas ini tidak tahu apa-apa soal pemutaran. */
 import * as THREE from './lib/three.module.min.js';
 
@@ -33,6 +33,7 @@ function start() {
   scene.environment = pm.fromScene(studio, .03).texture; scene.environmentIntensity = .85;
   const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(-3, 5, 6); scene.add(key);
 
+  let kind = 'kartu';
   /* ---- Bentuk bersama ---- */
   const bodyS = rounded(W - .06, H - .06, .13); bodyS.holes.push(rounded(2.2, .72, .15, THREE.Path, WY));
   const paperS = rounded(3.56, 1.72, .09, THREE.Shape, .23); paperS.holes.push(rounded(2.3, .82, .19, THREE.Path, WY));
@@ -86,7 +87,57 @@ function start() {
     words(); return tex;
   }
 
+  /* ---- Kartu sampul + piringan ---- */
+  const CS = 2.9, DR = 1.33, OUT = 1.2, sq = rounded(CS - .02, CS - .02, .15);
+  const D = {
+    card: extrude(rounded(CS - .04, CS - .04, .14), .1, .02), face: new THREE.ShapeGeometry(sq, 24), disc: new THREE.CylinderGeometry(DR, DR, .035, 128).rotateX(Math.PI / 2),
+    top: new THREE.CircleGeometry(DR - .015, 128), label: new THREE.CircleGeometry(.45, 64), dot: new THREE.CircleGeometry(.035, 24)
+  };
+  const face = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const vinyl = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'); x.fillStyle = '#141415'; x.fillRect(0, 0, 1024, 1024);
+    for (let r = 190; r < 506; r += 2) { const gap = [262, 338, 404, 460].some(g => Math.abs(r - g) < 3); x.strokeStyle = gap ? '#060607' : `rgba(255,255,255,${.02 + Math.random() * .06})`; x.lineWidth = gap ? 3 : 1; x.beginPath(); x.arc(512, 512, r, 0, 7); x.stroke(); }
+    return face(c);
+  })();
+  // Kilau dua arah khas piringan: diam di tempat saat piringannya berputar.
+  const sheen = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), g = x.createConicGradient(-.9, 256, 256);
+    for (const [o, a] of [[0, .34], [.07, .06], [.2, 0], [.36, .03], [.5, .26], [.57, .05], [.7, 0], [.9, .05], [1, .34]]) g.addColorStop(o, `rgba(255,255,255,${a})`);
+    x.fillStyle = g; x.fillRect(0, 0, 512, 512); return face(c);
+  })();
+  Object.assign(M, {
+    vinyl: new THREE.MeshStandardMaterial({ map: vinyl, roughness: .5, metalness: .1 }), rim: new THREE.MeshStandardMaterial({ color: 0x161617, roughness: .4 }),
+    sheen: new THREE.MeshBasicMaterial({ map: sheen, transparent: true, depthWrite: false }), gloss: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .07, roughness: .16, depthWrite: false })
+  });
+  function backside(t) {
+    const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), F = '"Instrument Sans",system-ui,sans-serif';
+    x.fillStyle = t.tint; x.fillRect(0, 0, 1024, 1024);
+    const [r, g, b] = new THREE.Color(t.tint).toArray(), ink = .2126 * r + .7152 * g + .0722 * b > .28 ? '#171718' : '#ffffff'; x.fillStyle = ink;
+    const wrap = (s, size, wt, y, max, op) => { x.font = `${wt} ${size}px ${F}`; x.globalAlpha = op; const L = ['']; for (let w of String(s).split(/\s+/)) { while (x.measureText(w).width > 860) w = w.slice(0, -1); const n = (L.at(-1) + ' ' + w).trim(); if (x.measureText(n).width > 860) L.push(w); else L[L.length - 1] = n; } if (L.length > max) { L.length = max; L[max - 1] += '…'; } for (const l of L) { x.fillText(l, 80, y); y += size * 1.12; } x.globalAlpha = 1; return y; };
+    let y = wrap(t.title, 96, 600, 160, 3, 1); y = wrap(t.artist, 52, 500, y + 6, 2, .8);
+    if (t.album) wrap(t.album, 40, 500, 880, 1, .8); wrap(t.dur, 40, 500, 940, 1, .8);
+    const m = face(c); m.repeat.set(1 / CS, 1 / CS); m.offset.set(.5, .5); return m;
+  }
+  function buildCard(t) {
+    const g = new THREE.Group(), card = new THREE.Group(), disc = new THREE.Group(), spin = new THREE.Group(), own = []; g.add(card, disc); disc.add(spin);
+    const add = (p, geo, mat, z) => { const m = new THREE.Mesh(geo, mat); m.position.z = z; p.add(m); return m; };
+    const edge = new THREE.MeshStandardMaterial({ color: new THREE.Color(t.tint).lerp(new THREE.Color(0xffffff), .25), roughness: .5 });
+    const art = new THREE.Texture(), lab = new THREE.Texture(); for (const m of [art, lab]) { m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 8; }
+    art.repeat.set(1 / CS, 1 / CS); art.offset.set(.5, .5);
+    // Foto tampil dengan warna aslinya; pantulan datang dari lapisan bening di atasnya.
+    const pic = new THREE.MeshBasicMaterial({ color: t.tint, toneMapped: false }), pic2 = new THREE.MeshBasicMaterial({ color: t.tint, toneMapped: false });
+    const back = backside(t), bm = new THREE.MeshBasicMaterial({ map: back, toneMapped: false });
+    const im = new Image(); im.onload = () => { if (own.gone) return; for (const [m, x] of [[pic, art], [pic2, lab]]) { x.image = im; x.needsUpdate = true; m.map = x; m.color.set(0xffffff); m.needsUpdate = true; } wake(); }; im.src = t.art;
+    add(card, D.card, edge, 0); add(card, D.face, pic, .052); add(card, D.face, M.gloss, .056);
+    const bk = add(card, D.face, bm, -.052); bk.rotation.y = Math.PI;
+    for (const m of [add(spin, D.disc, M.rim, 0), add(spin, D.top, M.vinyl, .019), add(disc, D.top, M.sheen, .021), add(spin, D.label, pic2, .023), add(spin, D.dot, M.dark, .025)]) m.userData.disc = true;
+    const sm = new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }); own.push(edge, art, lab, pic, pic2, back, bm, sm);
+    const shadow = new THREE.Mesh(G.floor, sm); shadow.renderOrder = -1; scene.add(g, shadow);
+    return { g, shadow, own, card, disc, spin, out: 0, turn: 0, p: [0, 0, 0, 0], v: [0, 0, 0, 0], to: [0, 0, 0, 0], a: [0, 0], frac: 0 };
+  }
+
   function build(t) {
+    if (kind === 'kartu') return buildCard(t);
     const g = new THREE.Group(), own = [], add = (geo, mat, x = 0, y = 0, z = 0, p = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; };
     const shell = new THREE.MeshPhysicalMaterial({ color: t.tint, roughness: .46, clearcoat: .35, clearcoatRoughness: .3 }); own.push(shell);
     add(G.body, shell); add(G.trap, shell);
@@ -102,7 +153,7 @@ function start() {
     const shadow = new THREE.Mesh(G.floor, sm); shadow.renderOrder = -1; scene.add(g, shadow);
     return { g, shadow, own, reels, p: [0, 0, 0, 0], v: [0, 0, 0, 0], to: [0, 0, 0, 0], a: [0, 0], frac: 0 };
   }
-  function trash(c) { scene.remove(c.g, c.shadow); c.own.forEach(o => o.dispose()); }
+  function trash(c) { c.own.gone = true; scene.remove(c.g, c.shadow); c.own.forEach(o => o.dispose()); }
 
   /* ---- Pita melayang ---- */
   const N = 180, ribbonG = new THREE.PlaneGeometry(1, 1, N, 2), rp = ribbonG.attributes.position, amp = new Float32Array(N + 1);
@@ -135,31 +186,32 @@ function start() {
 
   /* ---- Keadaan ---- */
   const FLOOR = -1.72, live = new Map(), view = { w: 6, px: .01 }, look = { x: 0, y: 0, tx: 0, ty: 0 };
-  let curKey = null, flipped = 0, dragX = 0, time = 0, idle = 0, mode = 0, half = 0;
+  let curKey = null, flipped = 0, dragX = 0, time = 0, idle = 0, mode = 0, half = 0, last = [];
   const wake = () => { idle = 0; };
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     if (gl.domElement.width !== Math.round(w * gl.getPixelRatio()) || gl.domElement.height !== Math.round(h * gl.getPixelRatio())) gl.setSize(w, h, false);
     // Kaset selalu pas di #bay, sedangkan kanvas memenuhi layar pemutar.
-    const c = canvas.getBoundingClientRect(), b = bay.getBoundingClientRect(), unit = Math.min(b.width / (W * 1.12), b.height / (H * 1.42), 150);
+    const c = canvas.getBoundingClientRect(), b = bay.getBoundingClientRect(), unit = kind === 'kartu' ? Math.min(b.width / 4.3, b.height / 3.75, 150) : Math.min(b.width / (W * 1.12), b.height / (H * 1.42), 150);
     const tan = Math.tan(cam.fov * Math.PI / 360), dist = h / unit / 2 / tan;
     cam.aspect = w / h; cam.near = Math.max(.5, dist - 5); cam.far = dist + 16; cam.position.set(0, dist * .1, dist); cam.lookAt(0, -.08, 0);
     cam.setViewOffset(w, h, w / 2 - (b.left - c.left + b.width / 2), h / 2 - (b.top - c.top + b.height / 2), w, h);
-    view.w = w / unit; view.px = 1 / unit; half = Math.max(3.7, Math.min(4.6, view.w * .5)); place(); wake();
+    view.w = w / unit; view.px = 1 / unit; half = Math.max(kind === 'kartu' ? 3.5 : 3.7, Math.min(4.6, view.w * .5)); place(); wake();
   }
   function place() {
     for (const c of live.values()) {
       const s = c.slot;
-      c.to = s ? [Math.sign(s) * half * (Math.abs(s) > 1 ? 2.2 : 1), 0, -1.7, -Math.sign(s) * .95] : [0, 0, 0, -.3 + flipped * Math.PI];
+      c.to = s ? [Math.sign(s) * half * (Math.abs(s) > 1 ? 2.2 : 1), 0, -1.7, -Math.sign(s) * .95] : kind === 'kartu' ? [0, 0, 0, -.24] : [0, 0, 0, -.3 + flipped * Math.PI];
     }
   }
   // list: [{key, slot, title, artist, album, note, tint, cover}], slot -1 = sebelumnya, 0 = sekarang, 1 = berikutnya
   function show(list, dir = 1) {
+    last = list;
     const keep = new Set();
     for (const t of list) {
-      const sig = [t.title, t.artist, t.album, t.tint, !!t.cover, t.note].join('|'); let c = live.get(t.key); keep.add(t.key);
-      if (c && c.sig !== sig) { const n = build(t); Object.assign(n, { p: c.p, v: c.v, a: c.a, frac: c.frac }); trash(c); live.set(t.key, c = n); }
+      const sig = [t.title, t.artist, t.album, t.tint, t.art.length + t.art.slice(-40), t.note].join('|'); let c = live.get(t.key); keep.add(t.key);
+      if (c && c.sig !== sig) { const n = build(t); Object.assign(n, { p: c.p, v: c.v, a: c.a, frac: c.frac }); if (c.card && n.card) { n.out = c.out; n.turn = c.turn; } trash(c); live.set(t.key, c = n); }
       if (!c) { c = build(t); const s = t.slot || dir; c.p = t.slot || curKey ? [s * half * 2, 0, -2.4, -s * 1.4] : [0, 1.6, -3, -2.4]; if (calm.matches) c.p = null; live.set(t.key, c); }
       c.sig = sig; c.slot = t.slot; c.dead = false;
       if (!t.slot && curKey !== t.key) { flipped = 0; curKey = t.key; ribbonM.color.set(t.tint).lerp(new THREE.Color(0x2a1d17), .55); field.material.color.set(t.tint).lerp(new THREE.Color(0x9a9896), .8); }
@@ -185,6 +237,14 @@ function start() {
       c.g.scale.setScalar(me && !still ? 1 + s.bass * .022 : 1);
       const lift = Math.max(0, c.p[1]); c.shadow.position.set(x, FLOOR, c.p[2]); c.shadow.scale.set(5.4 + lift, 1, 2.3 + lift); c.own.at(-1).opacity = .75 / (1 + lift);
       if (me) c.frac += (s.frac - c.frac) * (still ? 1 : .18); else c.frac = 0;
+      if (c.card) {
+        const flip = me && flipped % 2, ease = still ? 1 : 1 - Math.exp(-dt * 6.5), want = me && !flip && (on || s.busy) ? 1 : 0;
+        c.out += (want - c.out) * ease; c.turn += ((me ? flipped * Math.PI : 0) - c.turn) * ease;
+        const side = Math.abs(Math.sin(c.turn)); // piringan mundur selagi kartu berbalik
+        c.card.rotation.y = c.turn; c.card.position.x = -.46 * c.out; c.disc.position.set(.02 + (OUT - .46) * c.out, 0, -.09 - side * 1.5); c.disc.visible = c.out > .02 || side < .02;
+        if (me && !still) c.a[0] += (s.spin || on * 2.4 * s.speed) * dt; c.spin.rotation.z = -c.a[0];
+        c.shadow.scale.set(4.2 + c.out * 1.4, 1, 1.9); continue;
+      }
       const q = R1 * R1 - R0 * R0, rr = [Math.sqrt(R1 * R1 - q * c.frac), Math.sqrt(R0 * R0 + q * c.frac)];
       c.reels.forEach((o, i) => { if (me && !still) c.a[i] += (s.spin || on * 1.9 * s.speed) * dt * .5 / rr[i]; o.r.rotation.z = c.a[i]; o.pack.scale.set(rr[i], rr[i], 1); });
     }
@@ -199,6 +259,7 @@ function start() {
     ray.setFromCamera(v2.set((cx - b.left) / b.width * 2 - 1, -(cy - b.top) / b.height * 2 + 1), cam);
     const h = ray.intersectObject(c.g, true).filter(o => o.object.material !== M.glass);
     if (!h.length) return null;
+    if (c.card) { if (!h[0].object.userData.disc) return { tape: true }; const p = c.disc.getWorldPosition(new THREE.Vector3()).project(cam); return { reel: 0, x: b.left + (p.x + 1) / 2 * b.width, y: b.top + (1 - p.y) / 2 * b.height, sign: -1 }; }
     const near = [-HUB, HUB].map((x, i) => { const p = c.g.localToWorld(new THREE.Vector3(x, WY, 0)).project(cam); return { reel: i, x: b.left + (p.x + 1) / 2 * b.width, y: b.top + (1 - p.y) / 2 * b.height }; }).find(p => Math.hypot(p.x - cx, p.y - cy) < Math.max(22, .4 / view.px));
     return near ? { ...near, sign: flipped % 2 ? -1 : 1 } : { tape: true };
   }
@@ -209,6 +270,7 @@ function start() {
   window.Scene = {
     show, update, hit, resize, wake,
     flip() { flipped++; place(); wake(); return flipped % 2; },
+    kind(k) { if (k === kind) return; kind = k; for (const c of live.values()) trash(c); live.clear(); curKey = null; flipped = 0; resize(); if (last.length) show(last); },
     mode(m) { mode = m; wake(); },
     drag(px) { dragX = px * view.px; wake(); },
     drop() { for (const c of live.values()) c.p[0] += dragX; dragX = 0; wake(); }

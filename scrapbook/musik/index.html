@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pita, pemutar musik</title>
-<meta name="claude:search" content="Pemutar musik offline bergaya kaset pita. Orang memasukkan lagu dari perangkatnya, menyusun mixtape, mengatur equalizer dan efek suara, melihat lirik yang berjalan, dan menonton visualizer. Tampilannya minimalis netral dengan kaset 3D yang bisa digeser, dibalik, dan diputar gulungannya, serta pita yang melayang mengikuti musik. Nama lain: offline music player, cassette player, MP3 player.">
+<meta name="claude:search" content="Pemutar musik offline. Orang memasukkan lagu dari perangkatnya, menyusun mixtape, mengatur equalizer dan efek suara, melihat lirik yang berjalan, dan menonton visualizer. Tampilannya minimalis netral dengan kartu foto sampul 3D yang bisa digeser dan dibalik, serta piringan hitam yang keluar dan berputar saat lagu diputar. Nama lain: offline music player, cassette player, MP3 player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Pemutar musik kaset yang jalan tanpa internet.">
 <meta name="theme-color" content="#f1f0ef">
@@ -67,8 +67,8 @@
     <div class="chips">
       <button data-act="ab" id="ab" title="Ulang bagian A sampai B"><svg><use href="#i-ab"/></svg><span>A–B</span></button>
       <button data-act="sleep" id="sleep" title="Timer tidur"><svg><use href="#i-moon"/></svg><span>Tidur</span></button>
-      <button data-act="viz" id="vizb" title="Ganti latar bergerak (V)"><svg><use href="#i-viz"/></svg><span>Pita</span></button>
-      <button data-act="flip" id="flip" title="Balik kaset (B)"><svg><use href="#i-flip"/></svg><span>Balik</span></button>
+      <button data-act="look" id="vizb" title="Ganti tampilan"><svg><use href="#i-viz"/></svg><span>Tampilan</span></button>
+      <button data-act="flip" id="flip" title="Balik kartu (B)"><svg><use href="#i-flip"/></svg><span>Balik</span></button>
     </div>
   </div>
 </main>
@@ -108,12 +108,13 @@
     <div class="scroll" id="presets"></div>
     <div id="eq"></div>
     <div id="knobs"></div>
-    <details><summary>Pintasan keyboard</summary><p><kbd>Spasi</kbd> putar/jeda, <kbd>←</kbd> <kbd>→</kbd> mundur/maju 5 detik, <kbd>N</kbd> <kbd>P</kbd> ganti lagu, <kbd>↑</kbd> <kbd>↓</kbd> volume, <kbd>S</kbd> acak, <kbd>R</kbd> ulangi, <kbd>L</kbd> favorit, <kbd>V</kbd> latar, <kbd>B</kbd> balik kaset, <kbd>F</kbd> panggung.</p></details>
+    <details><summary>Pintasan keyboard</summary><p><kbd>Spasi</kbd> putar/jeda, <kbd>←</kbd> <kbd>→</kbd> mundur/maju 5 detik, <kbd>N</kbd> <kbd>P</kbd> ganti lagu, <kbd>↑</kbd> <kbd>↓</kbd> volume, <kbd>S</kbd> acak, <kbd>R</kbd> ulangi, <kbd>L</kbd> favorit, <kbd>V</kbd> latar, <kbd>B</kbd> balik kartu, <kbd>F</kbd> panggung.</p></details>
     <details><summary>Memasang di HP</summary><p>Android: buka menu titik tiga di Chrome, lalu pilih “Tambahkan ke layar utama”. iPhone: di Safari ketuk Bagikan, lalu “Tambah ke Layar Utama”. Setelah dibuka sekali, Pita jalan tanpa internet. Lagu disimpan hanya di perangkat ini.</p></details>
   </section>
 </div>
 
 <input type="file" id="files" class="vh" multiple tabindex="-1" aria-label="Pilih berkas lagu" accept=".mp3,audio/mpeg,audio/*,.m4a,.aac,.flac,.wav,.ogg,.opus,.lrc">
+<input type="file" id="photo" class="vh" tabindex="-1" aria-label="Pilih foto sampul" accept="image/*">
 <div id="drop" hidden><b>Lepaskan untuk merekam ke koleksi</b></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>

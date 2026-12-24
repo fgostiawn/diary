@@ -111,9 +111,9 @@ const Tags = (() => {
 
   async function shrink(blob) {
     const bm = await createImageBitmap(blob), s = Math.min(bm.width, bm.height), c = document.createElement('canvas');
-    c.width = c.height = 320;
-    c.getContext('2d').drawImage(bm, (bm.width - s) / 2, (bm.height - s) / 2, s, s, 0, 0, 320, 320);
-    const d = c.getContext('2d').getImageData(0, 0, 320, 320).data;
+    c.width = c.height = 512;
+    c.getContext('2d').drawImage(bm, (bm.width - s) / 2, (bm.height - s) / 2, s, s, 0, 0, 512, 512);
+    const d = c.getContext('2d').getImageData(0, 0, 512, 512).data;
     return { cover: c.toDataURL('image/jpeg', .82), tint: mood(d) };
   }
 
@@ -132,5 +132,5 @@ const Tags = (() => {
     }
     return t;
   }
-  return { read };
+  return { read, shrink };
 })();
