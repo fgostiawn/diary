@@ -32,6 +32,7 @@ svg{width:24px;height:24px;fill:currentColor;flex:none;display:block}
 .addb{margin-left:auto;height:44px;padding:0 10px;font-weight:550;font-size:15px;display:flex;gap:6px;align-items:center;white-space:nowrap}
 .addb svg{width:20px;height:20px}#player header .ico{margin-right:-11px}
 .addb,.btn{position:relative;overflow:hidden;cursor:pointer}
+.vid{display:flex;justify-content:center;margin-bottom:10px}
 .pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.pick::file-selector-button{width:100%;height:100%;cursor:pointer}
 label:has(.pick:focus-visible){outline:3px solid;outline-offset:2px}
 #diag{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace;background:var(--fill);border-radius:14px;padding:12px;margin:0 0 12px;user-select:text;-webkit-user-select:text}

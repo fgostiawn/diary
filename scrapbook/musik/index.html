@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>if(/\/musik$/.test(location.pathname))location.replace(location.pathname+"/"+location.search)</script>
 <title>Pita, pemutar musik</title>
-<meta name="claude:search" content="Pemutar musik offline. Orang memasukkan lagu dari perangkatnya, menyusun mixtape, mengatur equalizer dan efek suara, melihat lirik yang berjalan, dan menonton visualizer. Tampilannya minimalis netral dengan kartu foto sampul 3D yang bisa digeser dan dibalik, serta piringan hitam yang keluar dan berputar saat lagu diputar. Nama lain: offline music player, cassette player, MP3 player.">
+<meta name="claude:search" content="Pemutar musik offline. Orang memasukkan lagu atau mengambil audio dari video di perangkatnya, menyusun mixtape, mengatur equalizer dan efek suara, melihat lirik yang berjalan, dan menonton visualizer. Tampilannya minimalis netral dengan kartu foto sampul 3D yang bisa digeser dan dibalik, serta piringan hitam yang keluar dan berputar saat lagu diputar. Nama lain: offline music player, cassette player, MP3 player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Pemutar musik kaset yang jalan tanpa internet.">
 <meta name="theme-color" content="#f1f0ef">
@@ -37,6 +37,7 @@
 <symbol id="i-eq" viewBox="0 0 24 24"><path class="l" d="M6 3v7M6 14v7M12 3v3M12 10v11M18 3v10M18 17v4M3.500 12h5M9.500 8h5M15.500 15h5"/></symbol>
 <symbol id="i-up" viewBox="0 0 24 24"><path class="l" d="M12 19V5M6 11l6-6 6 6"/></symbol>
 <symbol id="i-flip" viewBox="0 0 24 24"><path class="l" d="M4 12a8 8 0 0 1 14-5.300L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.300L4 15M4 20v-5h5"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><path class="l" d="M5 6h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM16 10.500l5-3v9l-5-3"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path class="l" d="M6 6l12 12M18 6 6 18"/></symbol>
 </defs></svg>
 
@@ -94,6 +95,7 @@
     <div class="head"><h2 id="listname">Koleksi</h2><button class="btn" id="install" data-act="install" hidden>Pasang</button><label class="btn hot"><svg><use href="#i-plus"/></svg>Tambah lagu<input type="file" id="files2" class="pick" multiple aria-label="Tambah lagu"></label></div>
     <div class="tools"><input type="search" id="q" placeholder="Cari judul, artis, album" aria-label="Cari lagu">
       <select id="sort" aria-label="Urutkan"><option value="added">Terbaru</option><option value="title">Judul</option><option value="artist">Artis</option><option value="plays">Sering diputar</option></select></div>
+    <label class="btn vid"><svg><use href="#i-video"/></svg>Ambil audio dari video<input type="file" id="videos" class="pick" multiple accept="video/*" aria-label="Ambil audio dari video"></label>
     <div id="mix" class="scroll"></div>
     <div id="prog" hidden role="status"><span></span><i><b></b></i></div>
     <ul id="list"></ul>
@@ -121,6 +123,7 @@
 <div id="toast" role="status"></div>
 
 <script src="tags.js"></script>
+<script src="video.js"></script>
 <script src="demo.js"></script>
 <script src="audio.js"></script>
 <script src="app.js"></script>

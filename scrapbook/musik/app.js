@@ -356,6 +356,11 @@ const probe = blob => new Promise(ok => {
   const a = new Audio(), u = URL.createObjectURL(blob), end = v => { clearTimeout(k); a.removeAttribute('src'); URL.revokeObjectURL(u); ok(v); }, k = setTimeout(() => end(0), 4000);
   a.preload = 'metadata'; a.onloadedmetadata = () => end(isFinite(a.duration) ? a.duration : 0); a.onerror = () => end(null); a.src = u; a.load();
 });
+// Nama berkas dari kamera tidak berarti apa-apa sebagai judul: pakai tanggalnya.
+const clipName = f => {
+  const b = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
+  return !b || /^(img|vid|mov|video|trim|rpreplay|screen ?recording|dji|pxl|[0-9a-f]{8}-)[\s\d.(-]*/i.test(b) && !/[a-z]{4,}\s+[a-z]{3,}/i.test(b) || /^[\d\s-]+$/.test(b) ? 'Video ' + new Date(f.lastModified || Date.now()).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : b;
+};
 let importing = false;
 async function addFiles(files) {
   files = [...files]; if (importing) return toast('Masih menyimpan lagu sebelumnya');
@@ -363,23 +368,28 @@ async function addFiles(files) {
   const lrc = new Map(files.filter(f => ext(f) === 'lrc').map(f => [base(f), f])), audio = files.filter(f => ext(f) !== 'lrc' && !/^(image|text)\//.test(f.type)); // nama tanpa ekstensi pun dicoba
   if (!audio.length && !lrc.size) return toast('Tidak ada berkas musik yang dikenali');
   importing = true; try { navigator.storage?.persist?.(); } catch { /* opsional */ }
-  const bar = $('#prog'), bad = []; let ok = 0, dup = 0, full = false, temp = false; bar.hidden = false; tab('koleksi');
+  const bar = $('#prog'), bad = []; let ok = 0, clips = 0, dup = 0, full = false, temp = false; bar.hidden = false; tab('koleksi');
   for (const [i, f] of audio.entries()) {
     bar.firstElementChild.textContent = `Merekam ${i + 1} dari ${audio.length}: ${f.name}`; bar.querySelector('b').style.width = `${(i + 1) / audio.length * 100}%`;
     const src = `${f.name}|${f.size}`; if ([...lib.values()].some(t => t.src === src)) { dup++; continue; }
     try {
-      const raw = await f.arrayBuffer(), h = new Uint8Array(raw, 0, Math.min(12, raw.byteLength)), sig = String.fromCharCode(...h); // salin isinya: pegangan berkas di HP bisa kedaluwarsa
+      let v = null;
+      if (Video.is(f)) {
+        const say = p => { bar.firstElementChild.textContent = `Mengambil audio dari ${f.name}: ${Math.round(p * 100)}%`; }; say(0);
+        const sound = await Video.extract(f, say), pic = await Video.frame(f); v = { sound, look: pic ? await Tags.shrink(pic).catch(() => null) : null }; clips++;
+      }
+      const raw = await (v?.sound || f).arrayBuffer(), h = new Uint8Array(raw, 0, Math.min(12, raw.byteLength)), sig = String.fromCharCode(...h); // salin isinya: pegangan berkas di HP bisa kedaluwarsa
       const kind = /^ID3/.test(sig) || (h[0] === 255 && (h[1] & 224) === 224 && ext(f) !== 'aac') ? 'audio/mpeg' : /^fLaC/.test(sig) ? 'audio/flac' : /^RIFF/.test(sig) ? 'audio/wav' : /^OggS/.test(sig) ? 'audio/ogg' : sig.slice(4, 8) === 'ftyp' ? 'audio/mp4' : '';
-      const blob = new Blob([raw], { type: kind || EXT[ext(f)] || f.type || 'audio/mpeg' }), dur = await probe(blob);
+      const blob = new Blob([raw], { type: v?.sound.type || kind || EXT[ext(f)] || f.type || 'audio/mpeg' }), dur = await probe(blob);
       if (dur == null && kind !== 'audio/mpeg') { bad.push(f.name); continue; }
-      const g = await Tags.read(f), l = lrc.get(base(f)), t = { id: uid(), src, title: g.title, artist: g.artist || '', album: g.album || '', cover: g.cover, tint: g.tint, lyrics: l ? await l.text() : g.lyrics || '', dur: dur || 0, plays: 0, fav: false, added: Date.now() + i, pal: hash(g.album || g.title) % PAL.length };
+      const g = v ? { title: clipName(f), artist: 'Dari video', ...v.look } : await Tags.read(f), l = lrc.get(base(f)), t = { id: uid(), src, title: g.title, artist: g.artist || '', album: g.album || '', cover: g.cover, tint: g.tint, lyrics: l ? await l.text() : g.lyrics || '', dur: dur || 0, plays: 0, fav: false, added: Date.now() + i, pal: hash(g.album || g.title) % PAL.length };
       if (await putBlob(t.id, blob)) await saveTrack(t); else temp = true; lib.set(t.id, t); ok++;
       if (st.mixes.some(m => m.id === st.mix)) st.mixes.find(m => m.id === st.mix).ids.push(t.id);
-    } catch (e) { fault(f.name, e); if (e?.name === 'QuotaExceededError') { full = true; break; } bad.push(f.name); }
+    } catch (e) { fault(f.name, e); if (e?.name === 'QuotaExceededError') { full = true; break; } bad.push(Video.is(f) ? `${f.name} (${e.message})` : f.name); }
   }
   if (!audio.length) for (const [b, f] of lrc) { const t = [...lib.values()].find(t => (t.src || '').toLowerCase().startsWith(b + '.') || t.title.toLowerCase() === b); if (t) { t.lyrics = await f.text(); saveTrack(t); ok++; } else bad.push(f.name); }
   importing = false; bar.hidden = true; save(); renderList(); renderLyrics();
-  toast([ok && (audio.length ? `${ok} lagu masuk koleksi` : `${ok} lirik dipasang`), dup && `${dup} sudah ada`, bad.length && `${bad.length} gagal: ${bad.slice(0, 2).join(', ')}`, full && 'ruang penyimpanan penuh', temp && 'hanya tersimpan selama aplikasi ini terbuka'].filter(Boolean).join('. '));
+  toast([ok && (audio.length ? clips === ok ? `Audio dari ${ok} video masuk koleksi` : `${ok} lagu masuk koleksi` : `${ok} lirik dipasang`), dup && `${dup} sudah ada`, bad.length && `${bad.length} gagal: ${bad.slice(0, 2).join(', ')}`, full && 'ruang penyimpanan penuh', temp && 'hanya tersimpan selama aplikasi ini terbuka'].filter(Boolean).join('. '));
 }
 
 /* ---------- Lirik ---------- */
@@ -501,7 +511,7 @@ function tab(v) {
 }
 function report() {
   let sw = '-'; try { sw = navigator.serviceWorker?.controller ? 'aktif' : 'belum'; } catch { sw = 'diblokir'; }
-  return [`Pita 6, ${navigator.userAgent}`, `Tampilan 3D: ${!!window.Scene}, offline: ${sw}, lagu: ${lib.size}, sementara: ${mem.blobs.size}`, `Suara: ${JSON.stringify(Deck.info)}`, ...(faults.length ? faults : ['Tidak ada galat tercatat'])].join('\n');
+  return [`Pita 7, ${navigator.userAgent}`, `Tampilan 3D: ${!!window.Scene}, offline: ${sw}, lagu: ${lib.size}, sementara: ${mem.blobs.size}`, `Suara: ${JSON.stringify(Deck.info)}`, ...(faults.length ? faults : ['Tidak ada galat tercatat'])].join('\n');
 }
 let askInstall = null;
 const act = {

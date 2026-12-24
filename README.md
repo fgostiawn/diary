@@ -28,7 +28,7 @@ Pemutar musik minimalis dengan kartu sampul dan piringan 3D (atau kaset) di `scr
 - Setelah dibuka sekali lewat HTTPS (atau `localhost`), service worker membuatnya jalan tanpa internet dan bisa dipasang ke layar utama. Membuka `index.html` langsung dari folder tidak cukup: lagu bawaan dan mode offline butuh server.
 - **Setiap kali mengubah berkas di `musik/`, naikkan `VERSI` di `sw.js`**, kalau tidak perangkat tetap memakai versi lama.
 - Tampilan 3D (`scene.js`) memakai Three.js r170 yang disimpan di `lib/`, jadi tidak perlu internet. Tanpa WebGL, pemutar tetap jalan dengan gambar datar.
-- Berkas: `app.js` (tampilan dan antrean), `audio.js` (crossfade, equalizer, efek), `tags.js` (info lagu), `demo.js` (daftar lagu bawaan). Lagu bawaan dirakit ulang dengan `node scrapbook/src/musik/buat-lagu.js`, sampulnya dengan `buat-sampul.js`.
+- Berkas: `app.js` (tampilan dan antrean), `audio.js` (crossfade, equalizer, efek), `tags.js` (info lagu), `video.js` (ambil audio dari video), `demo.js` (daftar lagu bawaan). Lagu bawaan dirakit ulang dengan `node scrapbook/src/musik/buat-lagu.js`, sampulnya dengan `buat-sampul.js`.
 
 ## Zine Kita (scrapbook digital)
 
