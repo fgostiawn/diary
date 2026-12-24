@@ -68,7 +68,7 @@ h1{font-size:28px;line-height:1.12;font-weight:600;letter-spacing:-.025em;white-
 
 #mini{grid-area:mini;background:var(--up);display:flex;align-items:center;padding:6px 6px 6px 10px;margin:0 12px 4px;border-radius:18px;position:relative;overflow:hidden;box-shadow:0 6px 24px rgb(0 0 0/.09)}
 #mini .go{flex:1;display:flex;gap:11px;align-items:center;text-align:left;height:48px}
-#mini .go>span:last-child{overflow:hidden}
+#mini .go>#minicas{flex:none;width:48px}#mini .go>span:last-child{flex:1;overflow:hidden}
 #mini b,#mini small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}#mini small{font-size:14px}
 #mbar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--ink);transform-origin:0 0;transform:scaleX(0)}
 body[data-view=putar] #mini,body[data-view=putar] #panel{display:none}

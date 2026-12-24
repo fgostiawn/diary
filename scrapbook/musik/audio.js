@@ -6,7 +6,7 @@ const Deck = (() => {
   const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const els = [], srcs = [null, null], urls = [null, null], ready = [false, false], vols = [1, 1], ramps = [0, 0], stopTimers = [0, 0];
   let ctx, n = {}, cur = 0, wired = false, noFx = false, opts = {}, wantPlay = false, master = 1, canVol = true;
-  const on = { ended() {}, time() {}, state() {}, error() {}, blocked() {} };
+  const on = { ended() {}, time() {}, state() {}, error() {}, blocked() {}, slow() {} };
   try { const a = new Audio(); a.volume = .5; canVol = a.volume === .5; } catch { canVol = false; }
 
   function make(i) {
@@ -14,7 +14,7 @@ const Deck = (() => {
     const mine = f => () => e === els[cur] && urls[cur] && f();
     e.addEventListener('ended', mine(() => on.ended())); e.addEventListener('timeupdate', mine(() => on.time()));
     for (const k of ['play', 'pause', 'loadedmetadata']) e.addEventListener(k, mine(() => { hiss(); on.state(); }));
-    e.addEventListener('error', mine(() => { if (wantPlay) { wantPlay = false; on.state(); on.error(e.error || new Error('media')); } }));
+    e.addEventListener('error', mine(() => { if (e.error && wantPlay) { wantPlay = false; on.state(); on.error(e.error); } }));
     rate(e);
   }
   const rate = e => { e.preservesPitch = e.webkitPreservesPitch = !!opts.pitch; e.playbackRate = e.defaultPlaybackRate = opts.speed || 1; };
@@ -92,7 +92,7 @@ const Deck = (() => {
   const hiss = () => ctx && to(n.hiss.gain, els[cur].paused ? 0 : (opts.tape || 0) * .006, .2);
 
   // Peramban seluler hanya mengizinkan suara dari sentuhan; diulang sampai kedua pemutar benar-benar diizinkan.
-  const SILENT = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
+  const SILENT = 'data:audio/wav;base64,' + btoa('RIFF\xC4\x0F\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1F\0\0\x80\x3E\0\0\x02\0\x10\0data\xA0\x0F\0\0' + '\0'.repeat(4000)); // 0,25 detik hening
   function unlock() {
     wake();
     els.forEach((e, i) => { if (ready[i] || urls[i]) return; e.src = SILENT; e.play().then(() => { ready[i] = true; }, () => {}); });
@@ -137,13 +137,13 @@ const Deck = (() => {
         if (moving && b.every(v => v === 128) && ++z > 4 && !fancy()) return unwire(); // jalan tapi bisu
       }
       if (++tries < 8) watch = setTimeout(look, 1000);
-      else if (!moving) on.error(new Error('Lagu tidak bergerak'));
+      else if (!moving) on.slow();
     }, 1500);
     try { await p; ready[cur] = true; on.state(); return true; }
     catch (err) {
       if (err.name === 'AbortError' || e !== els[cur]) return false;
       wantPlay = false; on.state();
-      if (err.name === 'NotAllowedError') on.blocked(); else on.error(err);
+      if (err.name === 'NotAllowedError') on.blocked(); else if (!e.error) on.error(err); // selain itu sudah dilaporkan peristiwa 'error'
       return false;
     }
   }

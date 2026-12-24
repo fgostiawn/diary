@@ -25,11 +25,28 @@ async function db(store, mode, fn) {
     tx.oncomplete = () => ok(q?.result); tx.onerror = tx.onabort = () => no(tx.error || q?.error);
   }), mode === 'readonly' ? 8000 : 40000, 'penyimpanan terlalu lama');
 }
+// WebKit (iPhone) sering gagal memutar Blob yang datang dari IndexedDB, jadi yang disimpan adalah isi mentahnya
+// dan Blob baru dirakit di memori setiap kali dibaca. Dua lagu terakhir disimpan di `hot`.
+const hot = new Map();
+const warm = (id, b) => { hot.delete(id); hot.set(id, b); if (hot.size > 2) hot.delete(hot.keys().next().value); return b; };
 // true bila tersimpan permanen; kalau tidak, lagu tetap bisa diputar selama aplikasi terbuka.
-const putBlob = async (id, b) => { try { if (await dbp) { await db('blobs', 'readwrite', s => s.put(b, id)); return true; } } catch (e) { fault('simpan', e); } mem.blobs.set(id, b); return false; };
-const readBlob = async id => mem.blobs.get(id) || (await dbp ? db('blobs', 'readonly', s => s.get(id)).catch(e => fault('baca', e)) : undefined);
+const putBlob = async (id, b) => {
+  warm(id, b);
+  try { if (await dbp) { const buf = await b.arrayBuffer(); await db('blobs', 'readwrite', s => s.put({ buf, type: b.type }, id)); return true; } } catch (e) { fault('simpan', e); if (e?.name === 'QuotaExceededError') throw e; }
+  mem.blobs.set(id, b); return false;
+};
+const readBlob = async id => {
+  const got = mem.blobs.get(id) || hot.get(id); if (got) return got;
+  if (!await dbp) return;
+  try {
+    const v = await db('blobs', 'readonly', s => s.get(id)); if (!v) return;
+    if (v.buf) return warm(id, new Blob([v.buf], { type: v.type }));
+    const b = new Blob([await limit(v.arrayBuffer(), 20000, 'berkas lama tidak terbaca')], { type: v.type }); // format simpan lama
+    putBlob(id, b).catch(() => {}); return warm(id, b);
+  } catch (e) { fault('baca', e); }
+};
 const saveTrack = t => db('tracks', 'readwrite', s => s ? s.put(t) : void mem.tracks.set(t.id, t)).catch(e => console.warn(e));
-const dropTrack = async id => { await db('tracks', 'readwrite', s => s ? s.delete(id) : void mem.tracks.delete(id)); await db('blobs', 'readwrite', s => s ? s.delete(id) : void mem.blobs.delete(id)); };
+const dropTrack = async id => { hot.delete(id); mem.blobs.delete(id); await db('tracks', 'readwrite', s => s ? s.delete(id) : void mem.tracks.delete(id)); await db('blobs', 'readwrite', s => s ? s.delete(id) : void mem.blobs.delete(id)); };
 
 const LS = 'pita-v1', FLAT = [0, 0, 0, 0, 0, 0, 0, 0];
 const st = {
@@ -75,7 +92,7 @@ addEventListener('scene', () => { if (window.Scene) { Scene.mode(st.viz); Scene.
 const demoJobs = new Map();
 async function blobOf(t) {
   const b = await readBlob(t.id); if (b) return b;
-  if (!t.demo) throw new Error('hilang');
+  if (!t.demo) throw new Error('Isi lagu tidak terbaca. Hapus lalu tambahkan lagi');
   if (!demoJobs.has(t.id)) demoJobs.set(t.id, fetch(`lagu/${t.demo}.mp3`).then(async r => { if (!r.ok) throw new Error('HTTP ' + r.status); const b = new Blob([await r.arrayBuffer()], { type: 'audio/mpeg' }); await putBlob(t.id, b); return b; }).catch(e => { fault('lagu bawaan', e); return new URL(`lagu/${t.demo}.mp3`, location.href).href; }).finally(() => demoJobs.delete(t.id)));
   return demoJobs.get(t.id);
 }
@@ -87,11 +104,11 @@ async function go(pos, { play = true, dir = 1, fade = .25, at = 0 } = {}) {
   try {
     const b = await blobOf(t); if (tk !== token) return;
     loading = false; await Deck.load(b, { play, fade, at });
-    fails = 0; if (sleep.mode !== 'fading') Deck.fadeReset();
+    if (Deck.playing) { fails = 0; retried = null; } if (sleep.mode !== 'fading') Deck.fadeReset();
     st.time = at; save(); peaksFor(t, b);
   } catch (e) {
     if (tk !== token) return; loading = false;
-    fault('buka', e); toast(`“${t.title}” tidak bisa dibuka`); Deck.pause();
+    fault('buka', e); toast(`“${t.title}” tidak bisa dibuka. Hapus lalu tambahkan lagi`); Deck.pause();
   }
 }
 function playFrom(ids, id) {
@@ -126,7 +143,16 @@ Deck.on.ended = () => {
   next({ play: true, fade: .02 });
 };
 Deck.on.blocked = () => toast('Peramban menahan suara. Ketuk tombol putar sekali lagi');
-Deck.on.error = e => { const t = cur(); fault('putar', e); toast(`“${t?.title}” tidak bisa diputar di perangkat ini`); if (++fails < 4 && nextPos() >= 0) setTimeout(() => next({ play: true }), 900); };
+const asData = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+let retried = null;
+Deck.on.slow = () => toast('Lagu masih disiapkan, tunggu sebentar');
+Deck.on.error = async e => {
+  const t = cur(), tk = token, at = Deck.time; fault(`putar ${t?.title}`, e); if (!t) return;
+  if (retried !== t.id) { // coba sekali lagi dengan cara lain sebelum menyerah
+    retried = t.id;
+    try { const b = await blobOf(t); if (tk !== token) return; if (typeof b !== 'string') { const src = b.size < 25e6 ? await asData(b) : new Blob([await b.arrayBuffer()], { type: 'audio/mp3' }); if (tk === token) Deck.load(src, { play: true, at }); return; } } catch (x) { fault('coba lagi', x); }
+  }
+  toast(`“${t.title}” tidak bisa diputar (${e?.code ? 'kode ' + e.code : e?.name || 'galat'}). Buka Suara, Ada masalah?`); if (tk === token && ++fails < 4 && nextPos() >= 0) setTimeout(() => next({ play: true }), 900); };
 Deck.on.time = () => {
   const t = Deck.time, d = Deck.dur, sp = st.sound.speed;
   if (!counted && t > 20) { counted = true; const c = cur(); if (c) { c.plays = (c.plays || 0) + 1; saveTrack(c); } }
@@ -475,7 +501,7 @@ function tab(v) {
 }
 function report() {
   let sw = '-'; try { sw = navigator.serviceWorker?.controller ? 'aktif' : 'belum'; } catch { sw = 'diblokir'; }
-  return [`Pita 5, ${navigator.userAgent}`, `Tampilan 3D: ${!!window.Scene}, offline: ${sw}, lagu: ${lib.size}, sementara: ${mem.blobs.size}`, `Suara: ${JSON.stringify(Deck.info)}`, ...(faults.length ? faults : ['Tidak ada galat tercatat'])].join('\n');
+  return [`Pita 6, ${navigator.userAgent}`, `Tampilan 3D: ${!!window.Scene}, offline: ${sw}, lagu: ${lib.size}, sementara: ${mem.blobs.size}`, `Suara: ${JSON.stringify(Deck.info)}`, ...(faults.length ? faults : ['Tidak ada galat tercatat'])].join('\n');
 }
 let askInstall = null;
 const act = {
