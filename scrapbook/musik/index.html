@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<script>if(/\/musik$/.test(location.pathname))location.replace(location.pathname+"/"+location.search)</script>
 <title>Pita, pemutar musik</title>
 <meta name="claude:search" content="Pemutar musik offline. Orang memasukkan lagu dari perangkatnya, menyusun mixtape, mengatur equalizer dan efek suara, melihat lirik yang berjalan, dan menonton visualizer. Tampilannya minimalis netral dengan kartu foto sampul 3D yang bisa digeser dan dibalik, serta piringan hitam yang keluar dan berputar saat lagu diputar. Nama lain: offline music player, cassette player, MP3 player.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -43,7 +44,7 @@
   <canvas id="stage3d" aria-hidden="true"></canvas>
   <header>
     <b class="brand">Pita</b>
-    <button class="addb" data-act="add"><svg><use href="#i-plus"/></svg>Tambah lagu</button>
+    <label class="addb"><svg><use href="#i-plus"/></svg>Tambah lagu<input type="file" id="files" class="pick" multiple aria-label="Tambah lagu"></label>
     <button class="ico" data-act="stage" aria-label="Mode panggung" title="Mode panggung (F)"><svg><use href="#i-stage"/></svg></button>
   </header>
   <div id="bay" role="img" aria-label="Kaset"><div id="flat"></div></div>
@@ -90,7 +91,7 @@
 
 <div id="panel">
   <section data-v="koleksi">
-    <div class="head"><h2 id="listname">Koleksi</h2><button class="btn" id="install" data-act="install" hidden>Pasang</button><button class="btn hot" data-act="add"><svg><use href="#i-plus"/></svg>Tambah lagu</button></div>
+    <div class="head"><h2 id="listname">Koleksi</h2><button class="btn" id="install" data-act="install" hidden>Pasang</button><label class="btn hot"><svg><use href="#i-plus"/></svg>Tambah lagu<input type="file" id="files2" class="pick" multiple aria-label="Tambah lagu"></label></div>
     <div class="tools"><input type="search" id="q" placeholder="Cari judul, artis, album" aria-label="Cari lagu">
       <select id="sort" aria-label="Urutkan"><option value="added">Terbaru</option><option value="title">Judul</option><option value="artist">Artis</option><option value="plays">Sering diputar</option></select></div>
     <div id="mix" class="scroll"></div>
@@ -109,11 +110,11 @@
     <div id="eq"></div>
     <div id="knobs"></div>
     <details><summary>Pintasan keyboard</summary><p><kbd>Spasi</kbd> putar/jeda, <kbd>←</kbd> <kbd>→</kbd> mundur/maju 5 detik, <kbd>N</kbd> <kbd>P</kbd> ganti lagu, <kbd>↑</kbd> <kbd>↓</kbd> volume, <kbd>S</kbd> acak, <kbd>R</kbd> ulangi, <kbd>L</kbd> favorit, <kbd>V</kbd> latar, <kbd>B</kbd> balik kartu, <kbd>F</kbd> panggung.</p></details>
+    <details id="report"><summary>Ada masalah?</summary><p>Salin catatan ini lalu kirimkan. Isinya hanya info perangkat, nama berkas yang gagal, dan pesan galat.</p><pre id="diag"></pre><button class="btn" data-act="copydiag">Salin catatan</button></details>
     <details><summary>Memasang di HP</summary><p>Android: buka menu titik tiga di Chrome, lalu pilih “Tambahkan ke layar utama”. iPhone: di Safari ketuk Bagikan, lalu “Tambah ke Layar Utama”. Setelah dibuka sekali, Pita jalan tanpa internet. Lagu disimpan hanya di perangkat ini.</p></details>
   </section>
 </div>
 
-<input type="file" id="files" class="vh" multiple tabindex="-1" aria-label="Pilih berkas lagu" accept=".mp3,audio/mpeg,audio/*,.m4a,.aac,.flac,.wav,.ogg,.opus,.lrc">
 <input type="file" id="photo" class="vh" tabindex="-1" aria-label="Pilih foto sampul" accept="image/*">
 <div id="drop" hidden><b>Lepaskan untuk merekam ke koleksi</b></div>
 <dialog id="dlg"></dialog>

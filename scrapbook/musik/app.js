@@ -4,25 +4,30 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 const icon = n => `<svg><use href="#i-${n}"/></svg>`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const limit = (p, ms, why) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(why)), ms))]);
+// Catatan galat untuk bagian “Ada masalah?” di tab Suara.
+const faults = []; const fault = (w, e) => { faults.push(`${w}: ${e?.name || ''} ${e?.message || e}`.slice(0, 180)); if (faults.length > 12) faults.shift(); console.warn(w, e); };
+addEventListener('error', e => fault('skrip', e.error || e.message)); addEventListener('unhandledrejection', e => fault('janji', e.reason));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 /* ---------- Penyimpanan ---------- */
 // Tanpa IndexedDB (mode privat tertentu) aplikasi tetap jalan, hanya tidak menyimpan.
 const mem = { tracks: new Map(), blobs: new Map() };
-let dbp = new Promise((ok, no) => {
+const dbp = limit(new Promise((ok, no) => {
   const r = indexedDB.open('pita', 1);
   r.onupgradeneeded = () => { r.result.createObjectStore('tracks', { keyPath: 'id' }); r.result.createObjectStore('blobs'); };
   r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
-}).catch(e => { console.warn('IndexedDB tidak tersedia', e); return null; });
+}), 3000, 'penyimpanan tidak menjawab').catch(e => { fault('IndexedDB', e); return null; });
 async function db(store, mode, fn) {
   const d = await dbp; if (!d) return fn(null);
-  return new Promise((ok, no) => {
+  return limit(new Promise((ok, no) => {
     const tx = d.transaction(store, mode), q = fn(tx.objectStore(store));
     tx.oncomplete = () => ok(q?.result); tx.onerror = tx.onabort = () => no(tx.error || q?.error);
-  });
+  }), mode === 'readonly' ? 8000 : 40000, 'penyimpanan terlalu lama');
 }
-const putBlob = (id, b) => db('blobs', 'readwrite', s => s ? s.put(b, id) : void mem.blobs.set(id, b));
-const readBlob = id => db('blobs', 'readonly', s => s ? s.get(id) : mem.blobs.get(id));
+// true bila tersimpan permanen; kalau tidak, lagu tetap bisa diputar selama aplikasi terbuka.
+const putBlob = async (id, b) => { try { if (await dbp) { await db('blobs', 'readwrite', s => s.put(b, id)); return true; } } catch (e) { fault('simpan', e); } mem.blobs.set(id, b); return false; };
+const readBlob = async id => mem.blobs.get(id) || (await dbp ? db('blobs', 'readonly', s => s.get(id)).catch(e => fault('baca', e)) : undefined);
 const saveTrack = t => db('tracks', 'readwrite', s => s ? s.put(t) : void mem.tracks.set(t.id, t)).catch(e => console.warn(e));
 const dropTrack = async id => { await db('tracks', 'readwrite', s => s ? s.delete(id) : void mem.tracks.delete(id)); await db('blobs', 'readwrite', s => s ? s.delete(id) : void mem.blobs.delete(id)); };
 
@@ -71,14 +76,14 @@ const demoJobs = new Map();
 async function blobOf(t) {
   const b = await readBlob(t.id); if (b) return b;
   if (!t.demo) throw new Error('hilang');
-  if (!demoJobs.has(t.id)) demoJobs.set(t.id, fetch(`lagu/${t.demo}.mp3`).then(async r => { if (!r.ok) throw new Error('HTTP ' + r.status); const b = new Blob([await r.arrayBuffer()], { type: 'audio/mpeg' }); await putBlob(t.id, b).catch(() => {}); return b; }).finally(() => demoJobs.delete(t.id)));
+  if (!demoJobs.has(t.id)) demoJobs.set(t.id, fetch(`lagu/${t.demo}.mp3`).then(async r => { if (!r.ok) throw new Error('HTTP ' + r.status); const b = new Blob([await r.arrayBuffer()], { type: 'audio/mpeg' }); await putBlob(t.id, b); return b; }).catch(e => { fault('lagu bawaan', e); return new URL(`lagu/${t.demo}.mp3`, location.href).href; }).finally(() => demoJobs.delete(t.id)));
   return demoJobs.get(t.id);
 }
 let token = 0, ab = { a: null, b: null }, counted = false, fails = 0, loading = false;
 async function go(pos, { play = true, dir = 1, fade = .25, at = 0 } = {}) {
   const t = lib.get(st.queue[pos]); if (!t) return;
   const tk = ++token; st.pos = pos; ab = { a: null, b: null }; counted = false; loading = true; seekTo = null;
-  showNow(); syncScene(dir); renderQueue(); markCurrent();
+  for (const f of [showNow, () => syncScene(dir), renderQueue, markCurrent]) try { f(); } catch (e) { fault('tampilan', e); }
   try {
     const b = await blobOf(t); if (tk !== token) return;
     loading = false; await Deck.load(b, { play, fade, at });
@@ -86,7 +91,7 @@ async function go(pos, { play = true, dir = 1, fade = .25, at = 0 } = {}) {
     st.time = at; save(); peaksFor(t, b);
   } catch (e) {
     if (tk !== token) return; loading = false;
-    console.warn(e); toast(`“${t.title}” tidak bisa dibuka`); Deck.pause();
+    fault('buka', e); toast(`“${t.title}” tidak bisa dibuka`); Deck.pause();
   }
 }
 function playFrom(ids, id) {
@@ -120,17 +125,19 @@ Deck.on.ended = () => {
   if (nextPos() < 0) { Deck.pause(); Deck.time = 0; return; }
   next({ play: true, fade: .02 });
 };
-Deck.on.error = () => { const t = cur(); toast(`Format “${t?.title}” tidak didukung peramban ini`); if (++fails < 4 && nextPos() >= 0) setTimeout(() => next({ play: true }), 900); };
+Deck.on.blocked = () => toast('Peramban menahan suara. Ketuk tombol putar sekali lagi');
+Deck.on.error = e => { const t = cur(); fault('putar', e); toast(`“${t?.title}” tidak bisa diputar di perangkat ini`); if (++fails < 4 && nextPos() >= 0) setTimeout(() => next({ play: true }), 900); };
 Deck.on.time = () => {
   const t = Deck.time, d = Deck.dur, sp = st.sound.speed;
   if (!counted && t > 20) { counted = true; const c = cur(); if (c) { c.plays = (c.plays || 0) + 1; saveTrack(c); } }
   if (Math.abs(t - st.time) > 4) { st.time = t; save(); position(); }
-  if (Deck.playing && !loading && ab.b == null && st.repeat !== 'one' && sleep.mode !== 'end' && st.sound.xfade > 0 && d > st.sound.xfade * 3 && (d - t) / sp <= st.sound.xfade && nextPos() >= 0)
+  if (Deck.playing && !loading && ab.b == null && st.repeat !== 'one' && sleep.mode !== 'end' && st.sound.xfade > 0 && Deck.fades && d > st.sound.xfade * 3 && (d - t) / sp <= st.sound.xfade && nextPos() >= 0)
     next({ play: true, fade: st.sound.xfade });
   loopAB();
 };
 const loopAB = () => { if (ab.b != null && (Deck.time >= ab.b || Deck.time < ab.a - 1)) Deck.time = ab.a; };
 Deck.on.state = () => {
+  const c = cur(); if (c && !loading && Deck.dur && !c.dur) { c.dur = Deck.dur; saveTrack(c); }
   const p = Deck.playing; document.body.classList.toggle('playing', p);
   for (const b of [$('#play'), $('#miniplay')]) { b.querySelector('use').setAttribute('href', p ? '#i-pause' : '#i-play'); b.setAttribute('aria-label', p ? 'Jeda' : 'Putar'); }
   
@@ -179,7 +186,7 @@ setInterval(() => sleep.mode && tickSleep(), 1000);
 /* ---------- Bentuk gelombang ---------- */
 const peakJobs = new Set();
 async function peaksFor(t, blob) {
-  if (t.peaks || blob.size > 40e6 || peakJobs.has(t.id)) { drawWave(); return; }
+  if (typeof blob === 'string' || t.peaks || blob.size > 40e6 || peakJobs.has(t.id)) { drawWave(); return; }
   peakJobs.add(t.id);
   try {
     const buf = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(await blob.arrayBuffer());
@@ -202,7 +209,7 @@ function drawWave() {
   c.fillStyle = ink;
   for (let i = 0; i < n; i++) {
     const v = t?.peaks ? t.peaks[Math.floor(i / n * t.peaks.length)] / 100 : .12, bh = Math.max(3, v * (h - 4));
-    c.globalAlpha = (i + .5) / n <= f ? 1 : .22; c.beginPath(); c.roundRect(i * (w / n) + 1, (h - bh) / 2, 2, bh, 1); c.fill();
+    c.globalAlpha = (i + .5) / n <= f ? 1 : .22; c.fillRect(i * (w / n) + 1, (h - bh) / 2, 2, bh);
   }
   c.globalAlpha = 1;
   for (const x of [ab.a, ab.b]) if (x != null) { const px = x / D * w; c.beginPath(); c.moveTo(px - 6, 0); c.lineTo(px + 6, 0); c.lineTo(px, 10); c.fill(); c.fillRect(px - 1, 0, 2, h); }
@@ -212,7 +219,12 @@ function drawWave() {
 const VIZ = ['Pita melayang', 'Batang nada', 'Polos'], B = 40, lv = new Float32Array(B); st.viz %= VIZ.length;
 let fd, bass = 0, lt = 0, shownT = '';
 function levels() {
-  const an = Deck.analyser; if (!an) return;
+  const an = Deck.analyser;
+  if (!an) { // tanpa rantai efek: ikuti keras-lembut lagu dari bentuk gelombangnya
+    const t = cur(), v = Deck.playing && t?.peaks ? t.peaks[Math.floor(frac() * t.peaks.length)] / 100 || 0 : 0, s = Deck.time * 9;
+    for (let i = 0; i < B; i++) lv[i] += (v * (.75 - i / B * .45) * (.6 + .4 * Math.sin(s * (1 + i % 5 * .23) + i * 1.7)) - lv[i]) * .16;
+    bass = lv[2]; return;
+  }
   fd ??= new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(fd);
   const hz = Deck.rate / 2 / fd.length;
   for (let i = 0; i < B; i++) {
@@ -302,7 +314,7 @@ function renderList() {
 async function foot(a) {
   let s = `${a.length} lagu, ${fmt(a.reduce((x, t) => x + (t.dur || 0), 0))}.`;
   try { const e = await navigator.storage.estimate(); if (e.usage > 1e6) s += ` Memakai ${Math.round(e.usage / 1e6)} MB di perangkat ini.`; } catch { /* tidak tersedia */ }
-  if (navigator.serviceWorker?.controller) s += ' Siap dipakai tanpa internet.';
+  try { if (navigator.serviceWorker?.controller) s += ' Siap dipakai tanpa internet.'; } catch { /* diblokir */ }
   $('#foot').textContent = s;
 }
 const markCurrent = () => { const id = cur()?.id; $$('#list li,#queue li').forEach(l => l.classList.toggle('cur', l.parentNode.id === 'list' ? l.dataset.id === id : +l.dataset.i === st.pos)); };
@@ -315,31 +327,33 @@ function renderQueue() {
 
 const EXT = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', webm: 'audio/webm' };
 const probe = blob => new Promise(ok => {
-  const a = new Audio(), u = URL.createObjectURL(blob), end = v => { clearTimeout(k); a.removeAttribute('src'); URL.revokeObjectURL(u); ok(v); }, k = setTimeout(() => end(0), 12000);
-  a.preload = 'metadata'; a.onloadedmetadata = () => end(isFinite(a.duration) ? a.duration : 0); a.onerror = () => end(null); a.src = u;
+  const a = new Audio(), u = URL.createObjectURL(blob), end = v => { clearTimeout(k); a.removeAttribute('src'); URL.revokeObjectURL(u); ok(v); }, k = setTimeout(() => end(0), 4000);
+  a.preload = 'metadata'; a.onloadedmetadata = () => end(isFinite(a.duration) ? a.duration : 0); a.onerror = () => end(null); a.src = u; a.load();
 });
 let importing = false;
 async function addFiles(files) {
   files = [...files]; if (importing) return toast('Masih menyimpan lagu sebelumnya');
   const ext = f => f.name.split('.').pop().toLowerCase(), base = f => f.name.replace(/\.[^.]+$/, '').toLowerCase();
-  const lrc = new Map(files.filter(f => ext(f) === 'lrc').map(f => [base(f), f])), audio = files.filter(f => EXT[ext(f)] || (f.type.startsWith('audio/') && ext(f) !== 'lrc'));
+  const lrc = new Map(files.filter(f => ext(f) === 'lrc').map(f => [base(f), f])), audio = files.filter(f => ext(f) !== 'lrc' && !/^(image|text)\//.test(f.type)); // nama tanpa ekstensi pun dicoba
   if (!audio.length && !lrc.size) return toast('Tidak ada berkas musik yang dikenali');
   importing = true; try { navigator.storage?.persist?.(); } catch { /* opsional */ }
-  const bar = $('#prog'), bad = []; let ok = 0, dup = 0, full = false; bar.hidden = false; tab('koleksi');
+  const bar = $('#prog'), bad = []; let ok = 0, dup = 0, full = false, temp = false; bar.hidden = false; tab('koleksi');
   for (const [i, f] of audio.entries()) {
     bar.firstElementChild.textContent = `Merekam ${i + 1} dari ${audio.length}: ${f.name}`; bar.querySelector('b').style.width = `${(i + 1) / audio.length * 100}%`;
     const src = `${f.name}|${f.size}`; if ([...lib.values()].some(t => t.src === src)) { dup++; continue; }
     try {
-      const blob = f.type ? f : new Blob([f], { type: EXT[ext(f)] || 'audio/mpeg' }), dur = await probe(blob);
-      if (dur == null) { bad.push(f.name); continue; }
-      const g = await Tags.read(f), l = lrc.get(base(f)), t = { id: uid(), src, title: g.title, artist: g.artist || '', album: g.album || '', cover: g.cover, tint: g.tint, lyrics: l ? await l.text() : g.lyrics || '', dur, plays: 0, fav: false, added: Date.now() + i, pal: hash(g.album || g.title) % PAL.length };
-      await putBlob(t.id, blob); await saveTrack(t); lib.set(t.id, t); ok++;
+      const raw = await f.arrayBuffer(), h = new Uint8Array(raw, 0, Math.min(12, raw.byteLength)), sig = String.fromCharCode(...h); // salin isinya: pegangan berkas di HP bisa kedaluwarsa
+      const kind = /^ID3/.test(sig) || (h[0] === 255 && (h[1] & 224) === 224 && ext(f) !== 'aac') ? 'audio/mpeg' : /^fLaC/.test(sig) ? 'audio/flac' : /^RIFF/.test(sig) ? 'audio/wav' : /^OggS/.test(sig) ? 'audio/ogg' : sig.slice(4, 8) === 'ftyp' ? 'audio/mp4' : '';
+      const blob = new Blob([raw], { type: kind || EXT[ext(f)] || f.type || 'audio/mpeg' }), dur = await probe(blob);
+      if (dur == null && kind !== 'audio/mpeg') { bad.push(f.name); continue; }
+      const g = await Tags.read(f), l = lrc.get(base(f)), t = { id: uid(), src, title: g.title, artist: g.artist || '', album: g.album || '', cover: g.cover, tint: g.tint, lyrics: l ? await l.text() : g.lyrics || '', dur: dur || 0, plays: 0, fav: false, added: Date.now() + i, pal: hash(g.album || g.title) % PAL.length };
+      if (await putBlob(t.id, blob)) await saveTrack(t); else temp = true; lib.set(t.id, t); ok++;
       if (st.mixes.some(m => m.id === st.mix)) st.mixes.find(m => m.id === st.mix).ids.push(t.id);
-    } catch (e) { console.warn(f.name, e); if (e?.name === 'QuotaExceededError') { full = true; break; } bad.push(f.name); }
+    } catch (e) { fault(f.name, e); if (e?.name === 'QuotaExceededError') { full = true; break; } bad.push(f.name); }
   }
   if (!audio.length) for (const [b, f] of lrc) { const t = [...lib.values()].find(t => (t.src || '').toLowerCase().startsWith(b + '.') || t.title.toLowerCase() === b); if (t) { t.lyrics = await f.text(); saveTrack(t); ok++; } else bad.push(f.name); }
   importing = false; bar.hidden = true; save(); renderList(); renderLyrics();
-  toast([ok && (audio.length ? `${ok} lagu masuk koleksi` : `${ok} lirik dipasang`), dup && `${dup} sudah ada`, bad.length && `${bad.length} gagal: ${bad.slice(0, 2).join(', ')}`, full && 'ruang penyimpanan penuh'].filter(Boolean).join('. '));
+  toast([ok && (audio.length ? `${ok} lagu masuk koleksi` : `${ok} lirik dipasang`), dup && `${dup} sudah ada`, bad.length && `${bad.length} gagal: ${bad.slice(0, 2).join(', ')}`, full && 'ruang penyimpanan penuh', temp && 'hanya tersimpan selama aplikasi ini terbuka'].filter(Boolean).join('. '));
 }
 
 /* ---------- Lirik ---------- */
@@ -459,6 +473,10 @@ function tab(v) {
   $$('#tabs button').forEach(b => { const on = b.dataset.tab === (innerWidth >= 900 ? panel : v); b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   if (v === 'lirik') { lyrI = -2; stepLyrics(Deck.time); } lastWave = '';
 }
+function report() {
+  let sw = '-'; try { sw = navigator.serviceWorker?.controller ? 'aktif' : 'belum'; } catch { sw = 'diblokir'; }
+  return [`Pita 5, ${navigator.userAgent}`, `Tampilan 3D: ${!!window.Scene}, offline: ${sw}, lagu: ${lib.size}, sementara: ${mem.blobs.size}`, `Suara: ${JSON.stringify(Deck.info)}`, ...(faults.length ? faults : ['Tidak ada galat tercatat'])].join('\n');
+}
 let askInstall = null;
 const act = {
   toggle, prev, next: () => next(),
@@ -474,7 +492,6 @@ const act = {
     choose('Tampilan', [obj('kartu', 'Kartu foto dan piringan'), obj('kaset', 'Kaset'), ...VIZ.map((v, i) => ['Latar: ' + v.toLowerCase(), () => { st.viz = i; vizOff(); save(); }, i === st.viz ? 'on' : ''])]);
   },
   stage() { const on = document.body.classList.toggle('stage'); lastWave = ''; if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); },
-  add() { $('#files').click(); },
   open(b) { const li = b.closest('li'); if (li.dataset.i) { Deck.unlock(); go(+li.dataset.i); } else if (li.dataset.id === cur()?.id && Deck.loaded) toggle(); else playFrom(shown().map(t => t.id), li.dataset.id); },
   menu(b) { trackMenu(lib.get(b.closest('li').dataset.id)); },
   mix(b) { st.mix = b.dataset.mix; save(); renderList(); }, newmix: () => newMix(),
@@ -489,10 +506,11 @@ const act = {
   lyr(b) { Deck.time = lyr[b.dataset.i].t; if (!Deck.playing) toggle(); },
   preset(b) { st.sound.eq = [...PRE[b.dataset.p]]; renderSound(); Deck.apply(st.sound); save(); },
   reset() { st.sound = { eq: [...FLAT], speed: 1, pitch: true, tape: 0, room: 0, karaoke: false, xfade: 2, vol: 1 }; renderSound(); Deck.apply(st.sound); save(); toast('Suara kembali ke awal'); },
+  copydiag() { const s = report(); (navigator.clipboard?.writeText(s) ?? Promise.reject()).then(() => toast('Tersalin'), () => { getSelection().selectAllChildren($('#diag')); toast('Tahan teksnya lalu pilih Salin'); }); },
   async install() { askInstall?.prompt(); askInstall = null; $('#install').hidden = true; }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act],[data-tab]'); if (!b) return; if (b.dataset.tab) tab(b.dataset.tab); else act[b.dataset.act](b); });
-for (const k of ['pointerup', 'keydown']) document.addEventListener(k, () => Deck.unlock(), { once: true });
+for (const k of ['touchend', 'click', 'keydown']) document.addEventListener(k, () => Deck.unlock(), { capture: true, passive: true });
 document.addEventListener('keydown', e => {
   if (dlg.open || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input:not([type=checkbox]),textarea,select')) return;
   const vol = d => { st.sound.vol = Math.min(1, Math.max(0, +(st.sound.vol + d).toFixed(2))); Deck.apply(st.sound); renderSound(); save(); toast(`Volume ${Math.round(st.sound.vol * 100)}%`); };
@@ -500,7 +518,8 @@ document.addEventListener('keydown', e => {
   if (!k || (e.key === ' ' && e.target.matches('button,summary') && !sync)) return; e.preventDefault(); k();
 });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('stage')) { document.body.classList.remove('stage'); lastWave = ''; } });
-$('#files').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f); });
+$$('.pick').forEach(i => i.addEventListener('change', () => { const f = [...i.files]; if (f.length) addFiles(f).catch(e => { importing = false; $('#prog').hidden = true; fault('tambah', e); toast('Gagal menambah lagu: ' + (e?.message || e)); }).finally(() => { i.value = ''; }); }));
+$('#report').addEventListener('toggle', () => { $('#diag').textContent = report(); });
 $('#q').addEventListener('input', renderList);
 $('#sort').addEventListener('change', e => { st.sort = e.target.value; save(); renderList(); });
 let over = 0; const hasFiles = e => e.dataTransfer?.types.includes('Files');
@@ -521,11 +540,10 @@ addEventListener('resize', () => { lastWave = ''; tab(document.body.dataset.view
   const id = st.queue[st.pos]; st.queue = st.queue.filter(i => lib.has(i)); if (st.order) st.order = st.order.filter(i => lib.has(i)); st.pos = st.queue.indexOf(id);
   if (!cur()) { st.queue = shown().map(t => t.id).sort((a, b) => (b === 'demo-teras') - (a === 'demo-teras')); st.pos = st.queue.length ? 0 : -1; st.time = 0; }
   $('#shuffle').setAttribute('aria-pressed', st.shuffle);
-  showRepeat(); vizOff(); renderSound(); showNow(); renderList(); renderQueue(); tab(innerWidth >= 900 ? 'koleksi' : 'putar');
-  syncScene();
+  for (const f of [renderList, renderQueue, renderSound, showRepeat, vizOff, showNow, () => tab(innerWidth >= 900 ? 'koleksi' : 'putar'), syncScene]) try { f(); } catch (e) { fault('mulai', e); }
   requestAnimationFrame(frame);
   // Siapkan lagu yang tampil supaya ketukan pertama langsung bunyi.
-  if (cur()) { const t = cur(); blobOf(t).then(b => peaksFor(t, b)).catch(() => {}); }
+  if (cur()) { const t = cur(); blobOf(t).then(b => { if (!token && !Deck.loaded) Deck.load(b, { play: false, at: st.time }); return peaksFor(t, b); }).catch(e => fault('siapkan', e)); }
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => foot(shown())).catch(e => console.warn('Mode offline tidak aktif:', e.message));
 })();
 }
