@@ -30,6 +30,10 @@ Pemutar musik minimalis dengan kartu sampul dan piringan 3D (atau kaset) di `scr
 - Tampilan 3D (`scene.js`) memakai Three.js r170 yang disimpan di `lib/`, jadi tidak perlu internet. Tanpa WebGL, pemutar tetap jalan dengan gambar datar.
 - Berkas: `app.js` (tampilan dan antrean), `audio.js` (crossfade, equalizer, efek), `tags.js` (info lagu), `video.js` (ambil audio dari video), `demo.js` (daftar lagu bawaan). Lagu bawaan dirakit ulang dengan `node scrapbook/src/musik/buat-lagu.js`, sampulnya dengan `buat-sampul.js`.
 
+## Absensi Moora Ground
+
+Aplikasi absensi karyawan (waiters, kitchen, barista) dalam satu berkas `scrapbook/absensi/index.html`, terbuka di alamat `/absensi/`. Isinya absensi harian, rekap bulanan (CSV dan cetak), dan daftar karyawan. Data disimpan di `localStorage` browser, jadi tidak tersinkron antar perangkat; pindahkan lewat tombol cadangan di tab Karyawan.
+
 ## Zine Kita (scrapbook digital)
 
 Scrapbook digital siap cetak A4 yang berjalan langsung di browser, tanpa instalasi.
